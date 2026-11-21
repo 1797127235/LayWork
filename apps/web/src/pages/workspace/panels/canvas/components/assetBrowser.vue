@@ -262,7 +262,7 @@ const displayEntries = computed(() => {
 const activeGroup = ref("all");
 const visibleCount = ref(24);
 const groupChips = computed(() => {
-  if (searchQuery.value.trim() || overview.value || !props.groups?.length) return [];
+  if (searchQuery.value.trim() || overview.value || currentSource.value?.id === "local" || !props.groups?.length) return [];
   return props.groups;
 });
 const isActiveGroup = (chip: AssetEntry) => activeGroup.value === chip.name;
