@@ -1320,54 +1320,9 @@ const defaultEdgeOptions = markRaw({
 
 @media (prefers-reduced-motion: reduce) {
   .assetDock,
-  .assetHandle {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 7;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 34px;
-  padding: 12px 0;
-  border: 1px solid var(--el-border-color-light);
-  border-left: none;
-  border-radius: 0 10px 10px 0;
-  background: var(--el-bg-color);
-  box-shadow: 2px 0 10px var(--el-box-shadow-light);
-  color: var(--el-text-color-regular);
-  cursor: pointer;
-  transform: translateY(-50%);
-  transition: left 0.24s cubic-bezier(0.4, 0, 0.2, 1), color 0.18s ease, box-shadow 0.18s ease;
-
-  &:hover {
-    color: var(--el-color-primary);
-    box-shadow: 2px 0 12px var(--el-box-shadow);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: 2px;
-  }
-}
-
-.canvas.assetOpen .assetHandle {
-  left: var(--assetDrawerWidth, 360px);
-  border-radius: 0 10px 10px 0;
-  border-left: none;
-  border-right: 1px solid var(--el-border-color-light);
-  color: var(--el-color-primary);
-  box-shadow: -2px 0 10px var(--el-box-shadow-light);
-}
-
-.handleLabel {
-  font-size: 12px;
-  letter-spacing: 3px;
-  writing-mode: vertical-rl;
-}
-
-.canvas :deep(.canvasControlsPanel) { transition: none; }
+  .assetHandle,
+  .canvas :deep(.vue-flow),
+  .canvas :deep(.canvasControlsPanel) { transition: none; }
 }
 
 .canvas {
