@@ -16,7 +16,7 @@ import "@/lib/mobile";
 import { getMissingBrowserFeatures } from "@/lib/browserCapabilities";
 import { loadSettings, settingsStorage } from "@/stores/settings";
 import { checkDesktopUpdate } from "@/stores/desktopUpdate";
-import { registerLanguage } from "@/lib/i18n";
+import { applyLanguage, registerLanguage } from "@/lib/i18n";
 import { locale, translate } from "@toonflow/i18n/vue";
 
 const app = createApp(App);
@@ -42,6 +42,8 @@ async function notifyDesktopReady(failed = false) {
   : requiresMobileWebViewUpdate
   ? Promise.reject(new Error("当前移动端浏览器内核缺少 Laywork 所需能力。请更新 Laywork 和系统浏览器内核；部分系统需要通过系统更新升级。更新完成后，请完全退出并重新打开 Laywork。"))
   : loadSettings()).then(async () => {
+  // 语言包按需加载，必须在挂载前就位，translate 才是同步的。
+  await applyLanguage();
   app.use(createPinia().use(createPersistedState({ storage: settingsStorage })));
   app.use(router);
   await router.isReady();
@@ -68,6 +70,7 @@ async function notifyDesktopReady(failed = false) {
   if (!isRemoteConnection) void checkUpdateWithRetry();
 }).catch(async (error) => {
   console.error("页面初始化失败：", error);
+  await applyLanguage();
   if (isMounted) app.unmount();
   const disconnecting = ref(false);
   const recoveryError = ref("");

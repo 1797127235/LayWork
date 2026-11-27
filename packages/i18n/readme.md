@@ -12,6 +12,8 @@ Web 设置和首次引导复用 `languageSelect.vue`：设置页直接展示语�
 
 亚洲新增语言支持地区形式（如 `id-ID`、`bn-BD`、`ar-SA`）与 `tl-PH` → `fil`、`in-ID` → `id` 别名。每种语言目前只提供一种文字体系，`pa-PK` / `pa-Arab` 不会误用 Gurmukhi 旁遮普语，未支持的文字体系继续尝试系统语言列表的下一项。阿拉伯语、波斯语、乌尔都语使用 RTL；画布坐标、代码、地址、密钥和 JSON 等技术内容保留 LTR。阿拉伯语和波斯语卡片分别使用沙特阿拉伯、伊朗国旗。国旗用于视觉辅助，同一国家的不同语言会复用图标。
 
+字典的加载方式按运行时分：Web 构建把 20 份译文字典拆成独立 chunk，启动时用 `@toonflow/i18n/load` 只取当前语言，切换语言后再异步加载；简体中文直接显示消息键原文，不加载字典。需要同步翻译的服务端与 MCP 入口先 `import "@toonflow/i18n/all"` 注册全部字典。因此 core 入口 `@toonflow/i18n` 本身不含任何语言包，新增进程入口时不要漏掉这一步。
+
 Element Plus 使用 `src/elementPlus/` 中的 21 份完整语言 JSON，通过 `@toonflow/i18n/elementPlus` 接入全局 ConfigProvider；分页、日期、上传、筛选及无障碍提示随语言即时更新，不再因官方语言包缺失而回退英语。日期格式和星期名称使用 Web 已注册的 Day.js 语言包；菲律宾语映射为 `tl-ph`，Gurmukhi 旁遮普语映射为 `pa-in`。TDesign 缺少的语言仍使用英语基底，聊天控件由应用字典补齐；Zod 的 `fil/te/mr/pa` 通用校验提示仍回退英语。
 
 Web 静态文本和明确的展示属性由 `@toonflow/i18n/vite` 在 Vue 编译前转换，业务源码继续写中文。转换仅作用于 `apps/web/src`；编译器只处理已知显示位置，不遍历 DOM，不调用在线翻译，不关闭 Vue 静态优化，也不通过重新挂载页面切换语言。
