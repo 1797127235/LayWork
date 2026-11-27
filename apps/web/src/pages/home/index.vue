@@ -70,40 +70,40 @@
                     </div>
                     <div class="sendActions">
                       <modelPopover v-model="selectedModel" v-model:reasoningEffort="reasoningEffort" class="modelSelect" :disabled="creating || opening" />
-                      <el-button class="sendButton" type="primary" :circle="!!workspaceDirectory" :icon="workspaceDirectory ? IconArrowUp : IconFolder" :loading="creating" :disabled="creating || opening" :aria-label="workspaceDirectory ? '发送' : '选择工作目录'" @click="workspaceDirectory ? createProject() : promptWorkspacePicker?.chooseDirectory()">
-                        <template v-if="!workspaceDirectory" #default>选择工作目录</template>
-                      </el-button>
+                      <el-button class="sendButton" type="primary" circle :icon="IconArrowUp" :loading="creating" :disabled="creating || opening" aria-label="发送" @click="createProject()" />
                     </div>
                   </div>
                 </template>
               </el-card>
-              <p v-if="!workspaceDirectory" class="workspaceHint" role="status">请先选择一个空文件夹作为工作目录，画布和素材会保存在这里。</p>
             </div>
           </section>
           <section class="projectList" data-home-section="projects" aria-labelledby="projectListTitle">
             <div class="projectListHeader">
               <h2 id="projectListTitle">项目</h2>
-              <el-button
-                v-if="sortedProjects.length > projectPreviewCount"
-                class="projectListToggle"
-                text
-                type="primary"
-                :aria-expanded="projectListExpanded"
-                @click="projectListExpanded = !projectListExpanded"
-              >
-                {{ projectListExpanded ? "收起" : `展开全部（${sortedProjects.length}）` }}
-              </el-button>
+              <div class="projectListActions">
+                <el-button class="projectListAction" text type="primary" :disabled="creating || opening" @click="openDirectory">打开文件夹</el-button>
+                <el-button
+                  v-if="sortedProjects.length > projectPreviewCount"
+                  class="projectListToggle"
+                  text
+                  type="primary"
+                  :aria-expanded="projectListExpanded"
+                  @click="projectListExpanded = !projectListExpanded"
+                >
+                  {{ projectListExpanded ? "收起" : `展开全部（${sortedProjects.length}）` }}
+                </el-button>
+              </div>
             </div>
             <div class="projectItems">
               <el-card class="projectCard" shadow="never" :bodyStyle="{ padding: '0', height: '100%' }">
-                <button class="projectLaunch" type="button" :disabled="creating || opening || relocationPicker?.selecting" :aria-busy="creating || relocationPicker?.selecting" title="选择空文件夹新建，或打开已有项目" @click="createProject(false)">
+                <button class="projectLaunch" type="button" :disabled="creating || opening" :aria-busy="creating" title="新建项目" @click="createProject(false)">
                   <span class="launchIcon">
-                    <icon-loader-2 v-if="creating || relocationPicker?.selecting" class="isLoading" :size="24" aria-hidden="true" />
+                    <icon-loader-2 v-if="creating" class="isLoading" :size="24" aria-hidden="true" />
                     <icon-plus v-else :size="24" aria-hidden="true" />
                   </span>
                   <span class="launchText">
                     <span class="launchTitle">新建项目</span>
-                    <span class="launchDescription">或打开已有项目</span>
+                    <span class="launchDescription">保存在默认工作区</span>
                   </span>
                 </button>
               </el-card>
@@ -439,6 +439,21 @@ async function openProject(project: Project) {
   } finally { opening.value = false; }
 }
 
+async function openDirectory() {
+  if (creating.value || opening.value) return;
+  const directory = await relocationPicker.value?.chooseDirectory();
+  if (!directory) return;
+  opening.value = true;
+  try {
+    await workspaceStore.openProject(directory);
+    await enterWorkspace();
+  } catch (err) {
+    ElMessage.error(axios.isAxiosError<{ message?: string }>(err)
+      ? err.response?.data.message || "无法打开项目，请重试"
+      : err instanceof Error ? err.message : "无法打开项目，请重试");
+  } finally { opening.value = false; }
+}
+
 async function renameProject(project: Project) {
   const result = await ElMessageBox.prompt("请输入项目名称", "重命名项目", {
     inputValue: project.name, confirmButtonText: "保存", cancelButtonText: "取消",
@@ -447,15 +462,24 @@ async function renameProject(project: Project) {
   if (result) workspaceStore.renameProject(project.directory, result.value);
 }
 
+async function createDefaultWorkspace() {
+  const { data } = await axios.post<{ code: number; data?: { directory: string }; message?: string }>("/api/workspaces/create", null, {
+    headers: { "x-toonflow-workspace": "1" },
+  });
+  if (data.code !== 200 || !data.data?.directory) throw new Error(data.message || "新建项目失败");
+  return data.data.directory;
+}
+
 async function createProject(fromPrompt = true, remixRequest?: RemixRequest) {
-  if (creating.value || opening.value || (fromPrompt && !workspaceDirectory.value)) return;
-  const path = fromPrompt ? workspaceDirectory.value : await relocationPicker.value?.chooseDirectory();
-  if (!path || creating.value || opening.value || pageLifetime.signal.aborted) return;
+  if (creating.value || opening.value) return;
   creating.value = true;
   try {
+    // 手动选过工作目录时用它，否则在默认工作区自动建一个空项目目录。
+    const path = (fromPrompt && workspaceDirectory.value) || await createDefaultWorkspace();
+    if (pageLifetime.signal.aborted) return;
     const { directory, empty } = await useWorkspaceFiles(path).list();
     if (remixRequest && !empty) return ElMessage.warning("请选择空文件夹创建同款项目");
-    if (fromPrompt && !empty) return ElMessage.warning("该文件夹不为空，请重新选择空文件夹；已有项目请使用“新建项目”入口或点击项目列表打开。");
+    if (fromPrompt && workspaceDirectory.value && !empty) return ElMessage.warning("该文件夹不为空，请重新选择空文件夹；已有项目请使用“新建项目”入口或点击项目列表打开。");
     const remixMessage = remixRequest ? await createRemixCanvas(directory, remixRequest) : undefined;
     if (empty && !remixRequest) await useWorkspaceFiles(directory).writeJson("画布1.json", { toonflowCanvas: true, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }, true);
     await workspaceStore.openProject(directory);
@@ -859,12 +883,6 @@ async function createProject(fromPrompt = true, remixRequest?: RemixRequest) {
               }
             }
 
-            .workspaceHint {
-              margin: 12px 16px 0;
-              color: var(--el-text-color-secondary);
-              font-size: 12px;
-              line-height: 1.7;
-            }
           }
         }
 
@@ -886,9 +904,16 @@ async function createProject(fromPrompt = true, remixRequest?: RemixRequest) {
               line-height: 1.5;
             }
 
-            .projectListToggle {
+            .projectListActions {
+              display: flex;
               flex-shrink: 0;
-              margin: 0;
+              align-items: center;
+              gap: 4px;
+
+              .projectListAction,
+              .projectListToggle {
+                margin: 0;
+              }
             }
           }
 
