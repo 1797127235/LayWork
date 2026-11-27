@@ -118,7 +118,7 @@ const emit = defineEmits<{ added: [provider: MediaProvider] }>();
 const providerSources: Record<string, string> = { tfRouter: tfRouterSource, c2a: c2aSource, c2aYzh: c2aYzhSource };
 const selectedProvider = ref<string>(mediaProviders[0]?.id ?? "");
 const activeProvider = computed(() => mediaProviders.find(provider => provider.id === selectedProvider.value));
-const models = computed<MediaProvider["models"]>(() => activeProvider.value?.models ?? []);
+const models = computed<{ id: string; label: string }[]>(() => [...(activeProvider.value?.models ?? [])]);
 const providerReadme = computed(() => {
   const provider = activeProvider.value;
   return provider && "readme" in provider && typeof provider.readme === "string" ? provider.readme : "";
