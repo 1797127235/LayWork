@@ -298,6 +298,30 @@ provide("selectionConnection", shallowRef<NodeConnectionFeedback>());
 provide("saveNodeToAssets", (label: string, outputs: { label: string; output: NodeOutput }[]) => assetLibraryRef.value?.openSave(label, outputs));
 // 生成节点提交前 flush 画布保存，确保 pendingTaskId 落盘后刷新可接回（同 batchCanvasHistory 专用 key 模式）。
 provide("flushCanvasSave", flushCanvasSave);
+// 节点（如白模预演）把场景文档存进画布文件后，需要宿主把整张画布落盘；保存前后校验画布未切换。
+provide("nodePersistence", () => {
+  const directory = project.value?.directory;
+  const canvasPath = canvasId.value;
+  if (!directory || !canvasPath) return;
+  return {
+    directory,
+    canvasPath,
+    async save(signal?: AbortSignal) {
+      signal?.throwIfAborted();
+      if (project.value?.directory !== directory || canvasId.value !== canvasPath) throw new Error("画布已切换，无法保存节点任务");
+      let abort = () => {};
+      try {
+        const saving = flushCanvasSave();
+        await (signal ? Promise.race([saving, new Promise<never>((_resolve, reject) => {
+          abort = () => reject(signal.reason);
+          signal.addEventListener("abort", abort, { once: true });
+        })]) : saving);
+      } finally { signal?.removeEventListener("abort", abort); }
+      signal?.throwIfAborted();
+      if (project.value?.directory !== directory || canvasId.value !== canvasPath) throw new Error("画布已切换，无法确认节点任务保存结果");
+    },
+  };
+});
 let canvasController = new AbortController();
 let workspaceController = new AbortController();
 const createCanvasContext = useCanvasTools({

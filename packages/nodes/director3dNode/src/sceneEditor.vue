@@ -28,7 +28,10 @@
             :class="{ playing }"
             tabindex="0"
             aria-label="导演台场景"
-            @click.left="toggleControl"
+            @pointerdown="handleLookDown"
+            @pointermove="handleLookMove"
+            @pointerup="handleLookUp"
+            @pointercancel="handleLookCancel"
             @mousedown.right.prevent="addAnchor"
             @contextmenu.prevent
             @keydown="handleKeyDown"
@@ -118,7 +121,7 @@
             {{ exportingVideo ? `导出视频 ${exportProgress ?? 0}%` : '导出视频节点' }}
           </el-button>
         </div>
-        <div class="controlHint">WASD 移动 · 空格上升 · Shift 下降 · 滚轮调焦 · 右键记录 · 左键 / Esc 退出取景</div>
+        <div class="controlHint">左键拖动取景 · WASD 移动 · 空格上升 · Shift 下降 · 滚轮调焦 · 右键记录 · Esc 退出取景</div>
         <div class="referenceHeader">
           <span>
             关键帧
@@ -168,8 +171,7 @@ import directorPanel from "./directorPanel.vue";
 import directorTour from "./directorTour.vue";
 import lightDirection from "./lightDirection.vue";
 import { VueDraggable } from "vue-draggable-plus";
-import { Vector3 } from "three";
-import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
+import { Euler, Vector3 } from "three";
 import type { SceneRuntime } from "threejson/core";
 import type { NodeAiModel } from "@toonflow/nodes-scaffold/runtime";
 import { applyLighting, applySceneSettings, captureCamera, createStage, disposeStage, type LightingSettings, type SceneDocument, type SceneSettings } from "./scene";
@@ -219,9 +221,11 @@ const pressedKeys = new Set<string>();
 const moveKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "Space", "ShiftLeft", "ShiftRight"]);
 const focalSteps = [...Array.from({ length: 30 }, (_, index) => index + 6), 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 110];
 const movement = new Vector3();
+const moveVector = new Vector3();
+const lookEuler = new Euler(0, 0, 0, "YXZ");
 let runtime: SceneRuntime | undefined;
 let loadedScene: SceneDocument | undefined;
-let controls: PointerLockControls | undefined;
+let lookDrag: { pointerId: number; lastX: number; lastY: number; moved: boolean; entering: boolean } | undefined;
 let scenePlayer: ReturnType<typeof prepareSceneAnimation> | undefined;
 let cameraFrames: ReturnType<typeof prepareMotion> | undefined;
 let previousFrame = 0;
@@ -262,16 +266,6 @@ async function loadScene() {
     runtime = next;
     loadedScene = scene;
     updateAspect();
-    controls = new PointerLockControls(runtime.camera, canvas.value);
-    controls.addEventListener("change", () => runtime?.invalidate());
-    controls.addEventListener("lock", () => {
-      controlling.value = true;
-      activeAnchorId.value = "";
-    });
-    controls.addEventListener("unlock", () => {
-      controlling.value = false;
-      pressedKeys.clear();
-    });
     setAnimation();
     applyLighting(runtime, lighting.value);
     refreshThumbnails();
@@ -315,7 +309,7 @@ function updateFrame() {
     sampleTime();
     if (currentTime.value >= props.result.duration) playing.value = false;
   }
-  if (!runtime || !controls?.isLocked || !pressedKeys.size) return;
+  if (!runtime || !controlling.value || !pressedKeys.size) return;
   movement
     .set(
       Number(pressedKeys.has("KeyD")) - Number(pressedKeys.has("KeyA")),
@@ -325,8 +319,10 @@ function updateFrame() {
     .normalize()
     .multiplyScalar(Math.min(elapsed, 0.05) * 8);
   runtime.camera.updateMatrixWorld();
-  controls.moveForward(movement.z);
-  controls.moveRight(movement.x);
+  moveVector.setFromMatrixColumn(runtime.camera.matrix, 0);
+  runtime.camera.position.addScaledVector(moveVector, movement.x);
+  moveVector.crossVectors(runtime.camera.up, moveVector);
+  runtime.camera.position.addScaledVector(moveVector, movement.z);
   runtime.camera.position.y += movement.y;
 }
 
@@ -337,22 +333,48 @@ function sampleTime() {
   if (runtime) focalLength.value = runtime.camera.getFocalLength();
 }
 
-async function toggleControl() {
-  if (!ready.value || !canvas.value) return;
-  if (controlling.value) return exitControl();
+function enterControl() {
   pausePlayback();
   manualCamera.value = true;
-  canvas.value.focus({ preventScroll: true });
-  try {
-    await canvas.value.requestPointerLock();
-  } catch (error) {
-    if (!disposed) ElMessage.error(error instanceof Error ? error.message : "无法进入第一人称取景");
-  }
+  activeAnchorId.value = "";
+  controlling.value = true;
+  canvas.value?.focus({ preventScroll: true });
+}
+// 桌面端 WebKitGTK 的 Pointer Lock 受窗口焦点门限制且原生权限弹窗会抢占焦点，改用拖拽取景，全平台一致。
+function handleLookDown(event: PointerEvent) {
+  if (event.button !== 0 || !ready.value || !canvas.value) return;
+  const entering = !controlling.value;
+  if (entering) enterControl();
+  lookDrag = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY, moved: false, entering };
+  canvas.value.setPointerCapture(event.pointerId);
+}
+function handleLookMove(event: PointerEvent) {
+  if (!lookDrag || event.pointerId !== lookDrag.pointerId || !runtime) return;
+  const dx = event.clientX - lookDrag.lastX;
+  const dy = event.clientY - lookDrag.lastY;
+  lookDrag.lastX = event.clientX;
+  lookDrag.lastY = event.clientY;
+  if (dx || dy) lookDrag.moved = true;
+  lookEuler.setFromQuaternion(runtime.camera.quaternion);
+  lookEuler.y -= dx * 0.002;
+  lookEuler.x -= dy * 0.002;
+  lookEuler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, lookEuler.x));
+  runtime.camera.quaternion.setFromEuler(lookEuler);
+  runtime.invalidate();
+}
+function handleLookUp(event: PointerEvent) {
+  if (event.button !== 0 || !lookDrag || event.pointerId !== lookDrag.pointerId) return;
+  const { moved, entering } = lookDrag;
+  lookDrag = undefined;
+  if (!moved && !entering) exitControl();
+}
+function handleLookCancel() {
+  lookDrag = undefined;
 }
 function exitControl() {
   pressedKeys.clear();
   controlling.value = false;
-  if (document.pointerLockElement === canvas.value) document.exitPointerLock();
+  lookDrag = undefined;
 }
 function handleKeyDown(event: KeyboardEvent) {
   if (event.code === "Escape") {
@@ -501,8 +523,6 @@ function closeEditor() {
   visible.value = false;
 }
 function releaseStage() {
-  controls?.dispose();
-  controls = undefined;
   scenePlayer?.dispose();
   scenePlayer = undefined;
   cameraFrames = undefined;

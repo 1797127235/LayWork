@@ -100,3 +100,6 @@ export function translate(message: string | MessageDescriptor, values?: Record<s
 export function t(strings: TemplateStringsArray, ...values: unknown[]): string {
   return translate(msg(strings, ...values));
 }
+
+// 编译期标记插件自带字典，供提取脚本识别；运行时原样返回。
+export function markMessages<T>(value: T): T { return value; }

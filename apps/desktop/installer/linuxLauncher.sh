@@ -7,6 +7,17 @@ bun="$root/app/bin/bun"
 data="${XDG_DATA_HOME:-$HOME/.local/share}/toonflow"
 export TOONFLOW_LINUX_PACKAGE=1
 
+# 仅对已验证的 VMware Wayland 白屏和 NVIDIA 专有驱动（含双显卡）卡死禁用 DMA-BUF；保留用户显式配置，信息不可读时沿用默认渲染。
+if [ -z "${WEBKIT_DISABLE_DMABUF_RENDERER-}" ]; then
+  vmware_wayland=0
+  if [ "${XDG_SESSION_TYPE-}" = "wayland" ] && [ "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" = "VMware, Inc." ]; then
+    vmware_wayland=1
+  fi
+  if [ "$vmware_wayland" = 1 ] || [ -r /proc/driver/nvidia/version ]; then
+    export WEBKIT_DISABLE_DMABUF_RENDERER=1
+  fi
+fi
+
 integrate_appimage() {
   [ -n "${APPIMAGE-}" ] || return 0
   share="${XDG_DATA_HOME:-$HOME/.local/share}"

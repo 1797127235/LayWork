@@ -5,3 +5,7 @@ export const isMobile = parameters.get("mobile") === "1";
 export const isDesktop = parameters.get("desktop") === "1";
 export const isRemoteConnection = (isMobile || isDesktop) && parameters.get("remote") === "1";
 export const isRemoteMobile = isMobile && isRemoteConnection;
+
+const navigatorPlatform = globalThis.navigator?.platform ?? "";
+export const isWindows = /Win/i.test(navigatorPlatform);
+export const isMac = /Mac/i.test(navigatorPlatform);

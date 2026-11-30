@@ -2,6 +2,8 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { Rule } from "@form-create/element-ui";
 import type { FfmpegFactory } from "@toonflow/ffmpeg/types";
 import type { Stats } from "@toonflow/file";
+import type { LocalModelClient } from "@toonflow/plugin-server/localModelClient";
+import type { LocalModelDefinition } from "@toonflow/plugin-server/localModels";
 import { z } from "zod";
 
 export type { ToolDefinition } from "@earendil-works/pi-coding-agent";
@@ -218,6 +220,11 @@ export interface ToolContext {
   sdk: Pick<typeof import("@earendil-works/pi-coding-agent"),
     "defineTool" | "createReadToolDefinition" | "createWriteToolDefinition" |
     "createEditToolDefinition" | "createLsToolDefinition" | "detectSupportedImageMimeTypeFromFile">;
+  model?: LocalModelClient & {
+    register(definition: LocalModelDefinition): Promise<void>;
+    update(definition: LocalModelDefinition): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
 }
 
 export interface ToolPlugin {

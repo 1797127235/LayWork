@@ -12,6 +12,7 @@ import conf, { cleanNodeMenuSettings, removeLegacySettings } from "@/utils/conf"
 import * as ai from "@/utils/ai";
 import * as plugins from "@/utils/plugins/tools";
 import * as nodePlugins from "@/utils/plugins/nodes";
+import * as singleAgent from "@/utils/singleAgent";
 import * as extPlugins from "@/utils/plugins/ext";
 import * as agent from "@/agent";
 import * as canvas from "@/agent/bridge/canvas";
@@ -48,6 +49,7 @@ export default {
   ai,
   plugins,
   nodePlugins,
+  singleAgent,
   extPlugins,
   agent,
   canvas,
