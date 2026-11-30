@@ -624,6 +624,17 @@ function scheduleCanvasChange() {
   canvasHistory.record();
 }
 
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (saveCancelled || !canvasDirty.value) return;
+  const directory = project.value?.directory;
+  if (!directory || !canvasId.value) return;
+  // 暂停保存期间没有待执行的防抖调用，直接补一次当前状态，再拦截关窗给异步写入留时间。
+  saveCanvas(directory, canvasId.value);
+  saveCanvas.flush();
+  event.preventDefault();
+  event.returnValue = "";
+}
+
 const elementSaveWatchers = new Map<Node | Edge, () => void>();
 const nodeRuntimeFields = new Set([
   "data",
@@ -1074,6 +1085,7 @@ onMounted(() => {
   document.addEventListener("copy", copyNode);
   document.addEventListener("beforecopy", beforeClipboard);
   document.addEventListener("beforepaste", beforeClipboard);
+  window.addEventListener("beforeunload", beforeUnload);
   void loadRemoteNodes();
 });
 onBeforeUnmount(() => {
@@ -1086,6 +1098,7 @@ onBeforeUnmount(() => {
   document.removeEventListener("copy", copyNode);
   document.removeEventListener("beforecopy", beforeClipboard);
   document.removeEventListener("beforepaste", beforeClipboard);
+  window.removeEventListener("beforeunload", beforeUnload);
   workspaceController.abort(new Error("工作区已关闭"));
   canvasController.abort(new Error("画布已关闭"));
   saveCanvas.flush();
