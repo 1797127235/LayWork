@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import * as zod from "zod";
 import { toolMetadataSchema, toolNameSchema, type ToolMetadata, type ToolPlugin } from "@toonflow/tools-scaffold/runtime";
 import conf from "@/utils/conf";
+import type { ModelPlugin } from "./modelContext";
 
 export { toolNameSchema } from "@toonflow/tools-scaffold/runtime";
 
@@ -87,13 +88,24 @@ export async function listTools() {
 }
 
 export async function loadTool(name: string, directory = toolsDirectory) {
-  const { path, metadata } = await readTool(name, directory);
+  const { path, metadata, revision } = await readTool(name, directory);
+  return loadToolModule(path, metadata, directory === toolsDirectory ? { kind: "tool", name, revision } : undefined);
+}
+
+export async function loadToolModule(path: string, metadata: ToolMetadata, owner?: ModelPlugin) {
   // 工具是可信的服务端代码，不是沙箱；安装成功后由安装器清除模块缓存。
-  const { default: plugin } = await import(pathToFileURL(path).href) as { default: ToolPlugin };
+  const module = await import(pathToFileURL(path).href) as { default: ToolPlugin; [key: string]: unknown };
+  const plugin = module.default;
   if (typeof plugin?.createTools !== "function" || typeof plugin.validateConfig !== "function") {
     throw Object.assign(new Error(t`${metadata.displayName} 未导出有效的工具插件`), { status: 400 });
   }
-  return { plugin, metadata };
+  const { createPluginModelContext } = await import("./modelContext");
+  const model = createPluginModelContext(owner);
+  const scopedPlugin: ToolPlugin = {
+    validateConfig: config => plugin.validateConfig(config),
+    createTools: context => plugin.createTools({ ...context, model }),
+  };
+  return { plugin: scopedPlugin, metadata, module };
 }
 
 export function validateToolConfig(plugin: ToolPlugin, config: Record<string, unknown>) {

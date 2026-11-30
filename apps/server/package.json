@@ -37,6 +37,7 @@
     "@toonflow/i18n": "workspace:*",
     "@toonflow/mcp": "workspace:*",
     "@toonflow/providers": "workspace:*",
+    "@toonflow/plugin-server": "workspace:*",
     "@toonflow/teams-scaffold": "workspace:*",
     "@toonflow/tool-asset-operator": "workspace:*",
     "@toonflow/tool-browser": "workspace:*",

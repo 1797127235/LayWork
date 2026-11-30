@@ -1,5 +1,5 @@
 import axios from "axios";
-import { isMobile, isRemoteConnection } from "./platform";
+import { isDesktop, isMac, isMobile, isRemoteConnection, isWindows } from "./platform";
 import { toValue, type MaybeRefOrGetter } from "vue";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { registerApiLanguage } from "@/lib/i18n";
@@ -11,6 +11,8 @@ registerApiLanguage(client);
 const previewUrlIdleMs = 30_000;
 type FileUrlEntry = { directory: string; path: string; url: Promise<string>; ready?: string; users: number; idle?: ReturnType<typeof setTimeout> };
 const fileUrls = new Map<string, FileUrlEntry>();
+// Linux 桌面的 WebKitGTK 按 Range 读取 blob 音视频会错位，并可能导致主进程崩溃，因此改用服务端签名的 HTTP 直连；图片等仍使用 blob。
+const linkedMedia = isDesktop && !isWindows && !isMac;
 
 function cachePath(path: string) {
   return path.replaceAll("\\", "/").split("/").filter(part => part && part !== ".").join("/").toLowerCase();
@@ -63,8 +65,10 @@ export default function useWorkspaceFiles(directory?: MaybeRefOrGetter<string | 
     const key = JSON.stringify([directory, path, mimeType]);
     let entry = fileUrls.get(key);
     if (!entry) {
-      const url = client.get<Blob>("/read", { params: { directory, path }, responseType: "blob" })
-        .then(({ data }) => URL.createObjectURL(mimeType ? new Blob([data], { type: mimeType }) : data));
+      const url = linkedMedia && /^(video|audio)\//.test(mimeType ?? "")
+        ? client.post<{ data: { url: string } }>("/link", { directory, path }).then(({ data }) => data.data.url)
+        : client.get<Blob>("/read", { params: { directory, path }, responseType: "blob" })
+          .then(({ data }) => URL.createObjectURL(mimeType ? new Blob([data], { type: mimeType }) : data));
       entry = { directory, path, url, users: 0 };
       fileUrls.set(key, entry);
       const current = entry;

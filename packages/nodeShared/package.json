@@ -12,7 +12,8 @@
     "./useNodeReferences": "./src/useNodeReferences.ts",
     "./useNodeGeneration": "./src/useNodeGeneration.ts",
     "./useAudioTranscription": "./src/useAudioTranscription.ts",
-    "./groupNodeModels": "./src/groupNodeModels.ts"
+    "./groupNodeModels": "./src/groupNodeModels.ts",
+    "./modelLabel": "./src/components/modelLabel.vue"
   },
   "scripts": {
     "typecheck": "vue-tsc --noEmit"
@@ -23,6 +24,7 @@
     "element-plus": "^2.14.5"
   },
   "dependencies": {
+    "@toonflow/model-icons": "workspace:*",
     "@tabler/icons-vue": "^3.46.0",
     "vue-draggable-plus": "^0.6.1",
     "x-sender": "1.4.6"

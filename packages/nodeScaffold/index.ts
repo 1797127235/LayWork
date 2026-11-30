@@ -59,9 +59,14 @@ export function createNodeConfig(config: NodeConfig, configUrl: string) {
     root,
     css: { postcss: postcssConfig },
     plugins: [
-      vue(),
+      vue({ features: {
+        // 每个节点都独立构建，同名相对路径的组件在同一张画布上也要隔离样式。
+        componentIdGenerator: (path, source, isProduction, getHash) => getHash(`node:${nodeName}/${path}${isProduction ? source : ""}`),
+      } }),
       {
         name: "syncNodeFile",
+        // post 阶段：在 compressNode 等压缩插件改写 chunk 之后再写元数据头，避免被覆盖。
+        enforce: "post",
         configResolved(resolvedConfig) {
           syncToData ||= Boolean(resolvedConfig.build.watch) || resolvedConfig.mode === "development";
         },

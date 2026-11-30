@@ -72,6 +72,7 @@ async function writeText(path: string, content: string, mode: number) {
   chmodSync(path, mode);
 }
 
+mkdirSync(linuxDir, { recursive: true });
 const payload = mkdtempSync(join(linuxDir, "payload"));
 const stage = mkdtempSync(join(linuxDir, "stage"));
 try {
@@ -125,7 +126,7 @@ Section: graphics
 Priority: optional
 Architecture: ${debArch}
 Maintainer: HBAI-Ltd <ltlctools@outlook.com>
-Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64, libayatana-appindicator3-1, librsvg2-2
+Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64, gstreamer1.0-plugins-good, gstreamer1.0-libav, libayatana-appindicator3-1, librsvg2-2
 Homepage: https://github.com/1797127235/Toonflow-app
 Description: Laywork AI creation canvas
  无限画布与 Agent 助手。需要系统提供 GTK 3 与 WebKitGTK 4.1。
