@@ -1,7 +1,7 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Laywork&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Laywork" width="100%" />
 
 <p>
-  <a href="https://github.com/1797127235/Toonflow-app">
+  <a href="https://github.com/1797127235/LayWork">
     <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" />
   </a>
  | 
@@ -56,19 +56,19 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/stargazers">
-    <img src="https://img.shields.io/github/stars/1797127235/Toonflow-app?style=for-the-badge&logo=github" alt="তারা ব্যাজ" />
+  <a href="https://github.com/1797127235/LayWork/stargazers">
+    <img src="https://img.shields.io/github/stars/1797127235/LayWork?style=for-the-badge&logo=github" alt="তারা ব্যাজ" />
   </a>
   <a href="../../LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License ব্যাজ" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/releases">
-    <img src="https://img.shields.io/github/v/release/1797127235/Toonflow-app?style=for-the-badge" alt="মুক্তি" />
+  <a href="https://github.com/1797127235/LayWork/releases">
+    <img src="https://img.shields.io/github/v/release/1797127235/LayWork?style=for-the-badge" alt="মুক্তি" />
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/network/members">
-    <img src="https://img.shields.io/github/forks/1797127235/Toonflow-app?style=for-the-badge&logo=github&color=orange" alt="ফর্কস ব্যাজ" />
+  <a href="https://github.com/1797127235/LayWork/network/members">
+    <img src="https://img.shields.io/github/forks/1797127235/LayWork?style=for-the-badge&logo=github&color=orange" alt="ফর্কস ব্যাজ" />
   </a>
   <a href="https://atomgit.com/HBAI-Ltd/Toonflow-app">
     <img src="https://img.shields.io/badge/AtomGit-G--Star%20No.540-FF6B35?style=for-the-badge&logo=git&logoColor=white" alt="AtomGit G-স্টার নং 540" />
@@ -78,14 +78,14 @@
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/issues">
-    <img src="https://img.shields.io/github/issues/1797127235/Toonflow-app?style=for-the-badge&color=F48D73" alt="ইস্যু" />
+  <a href="https://github.com/1797127235/LayWork/issues">
+    <img src="https://img.shields.io/github/issues/1797127235/LayWork?style=for-the-badge&color=F48D73" alt="ইস্যু" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/graphs/contributors">
-    <img src="https://img.shields.io/github/contributors/1797127235/Toonflow-app?style=for-the-badge&color=2088FF" alt="অবদানকারী" />
+  <a href="https://github.com/1797127235/LayWork/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/1797127235/LayWork?style=for-the-badge&color=2088FF" alt="অবদানকারী" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/commits">
-    <img src="https://img.shields.io/github/last-commit/1797127235/Toonflow-app?style=for-the-badge&color=blueviolet" alt="লাস্ট কমিট" />
+  <a href="https://github.com/1797127235/LayWork/commits">
+    <img src="https://img.shields.io/github/last-commit/1797127235/LayWork?style=for-the-badge&color=blueviolet" alt="লাস্ট কমিট" />
   </a>
 </p>
 <p align="center">
@@ -147,7 +147,7 @@
 </div>
 
 <p align="center">
-<a href="https://github.com/1797127235/Toonflow-app/releases">ডাউনলোড</a> ·
+<a href="https://github.com/1797127235/LayWork/releases">ডাউনলোড</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf"> ব্যবহারকারীর নির্দেশিকা</a> ·
 <a href="https://api.toonflow.net/console/plugIn">প্লাগইন মার্কেটপ্লেস</a> ·
 <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">ডেভেলপার ডকুমেন্টেশন</a> ·
@@ -254,9 +254,9 @@ Laywork একটি ওপেন-সোর্স AI নির্মাণ প�
 
 | অপারেটিং সিস্টেম | GitHub |
 | --- | --- |
-| Windows | [রিলিজ](https://github.com/1797127235/Toonflow-app/releases) |
-| macOS | [রিলিজ](https://github.com/1797127235/Toonflow-app/releases) |
-| Android ARM64 | [APK ডাউনলোড](https://github.com/1797127235/Toonflow-app/releases/latest) |
+| Windows | [রিলিজ](https://github.com/1797127235/LayWork/releases) |
+| macOS | [রিলিজ](https://github.com/1797127235/LayWork/releases) |
+| Android ARM64 | [APK ডাউনলোড](https://github.com/1797127235/LayWork/releases/latest) |
 
 Android অ্যাপটি শুধু ARM64 ডিভাইস সমর্থন করে। রিলিজ পেজ থেকে `toonflow-VERSION-android-arm64.apk` ডাউনলোড করে ইনস্টল করুন। এতে স্থানীয় Bun ব্যাকএন্ড রয়েছে, তাই এটি স্বাধীনভাবে চলতে পারে। হোম পেজের «ডিভাইস সংযোগ» থেকে QR কোড স্ক্যান করে বা তথ্য লিখে স্থানীয় নেটওয়ার্ক বা ইন্টারনেটে শেয়ারিং চালু থাকা কম্পিউটার বা ব্যাকএন্ডেও সংযোগ করা যায়।
 
@@ -307,7 +307,7 @@ sudo spctl --master-disable
 উত্সটি ক্লোন করুন এবং সংগ্রহস্থল রুটে নিম্নলিখিতটি চালান:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 docker compose up -d --build
 ```
@@ -361,7 +361,7 @@ bun --version
 উৎস ক্লোন করুন এবং পরিষেবা শুরু করুন:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 bun install --frozen-lockfile
 
@@ -525,7 +525,7 @@ TF-Router হলো Toonflow-এর নিজস্ব পরিচালিত 
 
 Laywork [MIT License](../../LICENSE) এর অধীনে লাইসেন্সপ্রাপ্ত। তৃতীয় পক্ষের নির্ভরতা এবং সম্পদ তাদের নিজ নিজ লাইসেন্স এবং কপিরাইট নোটিশের সাপেক্ষে থাকে।
 
-[![Laywork তারকা ইতিহাস](https://api.star-history.com/svg?repos=1797127235/Toonflow-app&type=Date)](https://www.star-history.com/#1797127235/Toonflow-app&Date)
+[![Laywork তারকা ইতিহাস](https://api.star-history.com/svg?repos=1797127235/LayWork&type=Date)](https://www.star-history.com/#1797127235/LayWork&Date)
 
 > **নন-রেট্রোঅ্যাকটিভিটি ক্লজ**: যে ব্যবহারকারীরা AGPL-3.0 এর অধীনে v1.0.8 এর আগে সংস্করণ ব্যবহার করেছেন তারা AGPL-3.0 এর অধীন থাকবে। v1.0.8 থেকে v1.1.8 সংস্করণগুলি Apache-2.0 এবং এর অতিরিক্ত চুক্তির সাপেক্ষে থাকবে। এই ব্যবহারকারীরা এই লাইসেন্স পরিবর্তন দ্বারা আবদ্ধ নয়.
 

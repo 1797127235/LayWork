@@ -5,7 +5,7 @@ metadata:
   version: "2.2.0"
   displayName: 画布操作手册
   author: Laywork
-  github: https://github.com/1797127235/Toonflow-app
+  github: https://github.com/1797127235/LayWork
 ---
 
 # 画布操作手册

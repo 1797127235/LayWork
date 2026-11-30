@@ -1,7 +1,7 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Laywork&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Laywork" width="100%" />
 
 <p>
-  <a href="https://github.com/1797127235/Toonflow-app">
+  <a href="https://github.com/1797127235/LayWork">
     <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" />
   </a>
   &nbsp;|&nbsp;
@@ -56,19 +56,19 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/stargazers">
-    <img src="https://img.shields.io/github/stars/1797127235/Toonflow-app?style=for-the-badge&logo=github" alt="Huy hiệu số sao" />
+  <a href="https://github.com/1797127235/LayWork/stargazers">
+    <img src="https://img.shields.io/github/stars/1797127235/LayWork?style=for-the-badge&logo=github" alt="Huy hiệu số sao" />
   </a>
   <a href="../../LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="Huy hiệu giấy phép MIT" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/releases">
-    <img src="https://img.shields.io/github/v/release/1797127235/Toonflow-app?style=for-the-badge" alt="Bản phát hành" />
+  <a href="https://github.com/1797127235/LayWork/releases">
+    <img src="https://img.shields.io/github/v/release/1797127235/LayWork?style=for-the-badge" alt="Bản phát hành" />
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/network/members">
-    <img src="https://img.shields.io/github/forks/1797127235/Toonflow-app?style=for-the-badge&logo=github&color=orange" alt="Huy hiệu số nhánh fork" />
+  <a href="https://github.com/1797127235/LayWork/network/members">
+    <img src="https://img.shields.io/github/forks/1797127235/LayWork?style=for-the-badge&logo=github&color=orange" alt="Huy hiệu số nhánh fork" />
   </a>
   <a href="https://atomgit.com/HBAI-Ltd/Toonflow-app">
     <img src="https://img.shields.io/badge/AtomGit-G--Star%20No.540-FF6B35?style=for-the-badge&logo=git&logoColor=white" alt="AtomGit G-Star No.540" />
@@ -78,14 +78,14 @@
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/issues">
-    <img src="https://img.shields.io/github/issues/1797127235/Toonflow-app?style=for-the-badge&color=F48D73" alt="Vấn đề" />
+  <a href="https://github.com/1797127235/LayWork/issues">
+    <img src="https://img.shields.io/github/issues/1797127235/LayWork?style=for-the-badge&color=F48D73" alt="Vấn đề" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/graphs/contributors">
-    <img src="https://img.shields.io/github/contributors/1797127235/Toonflow-app?style=for-the-badge&color=2088FF" alt="Người đóng góp" />
+  <a href="https://github.com/1797127235/LayWork/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/1797127235/LayWork?style=for-the-badge&color=2088FF" alt="Người đóng góp" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/commits">
-    <img src="https://img.shields.io/github/last-commit/1797127235/Toonflow-app?style=for-the-badge&color=blueviolet" alt="Commit gần nhất" />
+  <a href="https://github.com/1797127235/LayWork/commits">
+    <img src="https://img.shields.io/github/last-commit/1797127235/LayWork?style=for-the-badge&color=blueviolet" alt="Commit gần nhất" />
   </a>
 </p>
 <p align="center">
@@ -147,7 +147,7 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/releases">Tải ứng dụng</a> ·
+  <a href="https://github.com/1797127235/LayWork/releases">Tải ứng dụng</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">Hướng dẫn sử dụng</a> ·
   <a href="https://api.toonflow.net/console/plugIn">Chợ plugin</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">Tài liệu nhà phát triển</a> ·
@@ -254,9 +254,9 @@ Các ngôn ngữ được hỗ trợ: 简体中文, 繁體中文, English, 日�
 
 | Hệ điều hành | GitHub |
 | -------- | ------------------------------------------------------------ |
-| Windows | [Bản phát hành](https://github.com/1797127235/Toonflow-app/releases) |
-| macOS | [Bản phát hành](https://github.com/1797127235/Toonflow-app/releases) |
-| Android ARM64 | [Tải APK](https://github.com/1797127235/Toonflow-app/releases/latest) |
+| Windows | [Bản phát hành](https://github.com/1797127235/LayWork/releases) |
+| macOS | [Bản phát hành](https://github.com/1797127235/LayWork/releases) |
+| Android ARM64 | [Tải APK](https://github.com/1797127235/LayWork/releases/latest) |
 
 Ứng dụng Android chỉ hỗ trợ thiết bị ARM64. Tải và cài đặt `toonflow-VERSION-android-arm64.apk` từ trang phát hành. Ứng dụng tích hợp backend Bun cục bộ nên có thể chạy độc lập. Bạn cũng có thể dùng Kết nối thiết bị trên trang chủ để quét mã QR hoặc nhập thông tin kết nối tới máy tính hoặc backend từ xa đã bật chia sẻ, qua mạng nội bộ hoặc internet.
 
@@ -307,7 +307,7 @@ Trước tiên, cài Git, [Docker Engine](https://docs.docker.com/engine/install
 Sau khi sao chép mã nguồn, chạy tại thư mục gốc của kho mã:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 docker compose up -d --build
 ```
@@ -361,7 +361,7 @@ bun --version
 Sao chép mã nguồn và khởi động:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 bun install --frozen-lockfile
 
@@ -525,7 +525,7 @@ Hoặc nhấp vào liên kết mời: [https://discord.gg/HEjKmpNpAZ](https://di
 
 Laywork sử dụng [giấy phép MIT](../../LICENSE). Các gói phụ thuộc và tư liệu bên thứ ba tuân theo giấy phép và thông báo bản quyền tương ứng.
 
-[![Lịch sử số sao của Laywork](https://api.star-history.com/svg?repos=1797127235/Toonflow-app&type=Date)](https://www.star-history.com/#1797127235/Toonflow-app&Date)
+[![Lịch sử số sao của Laywork](https://api.star-history.com/svg?repos=1797127235/LayWork&type=Date)](https://www.star-history.com/#1797127235/LayWork&Date)
 
 > **Điều khoản không hồi tố**: Người dùng sử dụng theo AGPL-3.0 trước khi v1.0.8 được phát hành tiếp tục tuân theo AGPL-3.0; các phiên bản v1.0.8 ~ v1.1.8 tiếp tục tuân theo Apache-2.0 cùng thỏa thuận bổ sung, không chịu ảnh hưởng của thay đổi giấy phép này.
 

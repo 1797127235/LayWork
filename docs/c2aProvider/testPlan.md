@@ -41,7 +41,7 @@
 `POST /api/providers/debug/run`，NDJSON 流：
 
 ```bash
-cd /home/liu/桌面/Toonflow-app
+cd /home/liu/桌面/Laywork
 jq -n --rawfile src data/providers/c2a.ts --slurpfile s data/settings.json \
   --arg b64 "$(base64 -w0 <图片路径>)" '{
     source: $src,
@@ -73,7 +73,7 @@ curl -sN -m 900 -H 'Content-Type: application/json' \
 
 ```bash
 curl -sN -m 900 -H 'Content-Type: application/json' -d '{
-  "directory": "/home/liu/桌面/Toonflow-app/data/workspaces/狗跳舞",
+  "directory": "/home/liu/桌面/Laywork/data/workspaces/狗跳舞",
   "mediaType": "video",
   "providerId": "c2a",
   "modelId": "grok-imagine-video-1.5",

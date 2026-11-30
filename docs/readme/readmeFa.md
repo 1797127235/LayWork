@@ -1,7 +1,7 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=200&section=header&text=Laywork&fontSize=90&fontColor=ffffff&animation=fadeIn&fontAlignY=50" alt="Laywork" width="100%" />
 
 <p>
-  <a href="https://github.com/1797127235/Toonflow-app">
+  <a href="https://github.com/1797127235/LayWork">
     <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" />
   </a>
   &nbsp;|&nbsp;
@@ -56,19 +56,19 @@
 </a>
 
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/stargazers">
-    <img src="https://img.shields.io/github/stars/1797127235/Toonflow-app?style=for-the-badge&logo=github" alt="نشان ستاره‌ها" />
+  <a href="https://github.com/1797127235/LayWork/stargazers">
+    <img src="https://img.shields.io/github/stars/1797127235/LayWork?style=for-the-badge&logo=github" alt="نشان ستاره‌ها" />
   </a>
   <a href="../../LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="نشان MIT License" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/releases">
-    <img src="https://img.shields.io/github/v/release/1797127235/Toonflow-app?style=for-the-badge" alt="نسخهٔ انتشار" />
+  <a href="https://github.com/1797127235/LayWork/releases">
+    <img src="https://img.shields.io/github/v/release/1797127235/LayWork?style=for-the-badge" alt="نسخهٔ انتشار" />
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/network/members">
-    <img src="https://img.shields.io/github/forks/1797127235/Toonflow-app?style=for-the-badge&logo=github&color=orange" alt="نشان انشعاب‌ها" />
+  <a href="https://github.com/1797127235/LayWork/network/members">
+    <img src="https://img.shields.io/github/forks/1797127235/LayWork?style=for-the-badge&logo=github&color=orange" alt="نشان انشعاب‌ها" />
   </a>
   <a href="https://atomgit.com/HBAI-Ltd/Toonflow-app">
     <img src="https://img.shields.io/badge/AtomGit-G--Star%20No.540-FF6B35?style=for-the-badge&logo=git&logoColor=white" alt="AtomGit G-Star No.540" />
@@ -78,14 +78,14 @@
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/issues">
-    <img src="https://img.shields.io/github/issues/1797127235/Toonflow-app?style=for-the-badge&color=F48D73" alt="مسائل" />
+  <a href="https://github.com/1797127235/LayWork/issues">
+    <img src="https://img.shields.io/github/issues/1797127235/LayWork?style=for-the-badge&color=F48D73" alt="مسائل" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/graphs/contributors">
-    <img src="https://img.shields.io/github/contributors/1797127235/Toonflow-app?style=for-the-badge&color=2088FF" alt="مشارکت‌کنندگان" />
+  <a href="https://github.com/1797127235/LayWork/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/1797127235/LayWork?style=for-the-badge&color=2088FF" alt="مشارکت‌کنندگان" />
   </a>
-  <a href="https://github.com/1797127235/Toonflow-app/commits">
-    <img src="https://img.shields.io/github/last-commit/1797127235/Toonflow-app?style=for-the-badge&color=blueviolet" alt="آخرین کامیت" />
+  <a href="https://github.com/1797127235/LayWork/commits">
+    <img src="https://img.shields.io/github/last-commit/1797127235/LayWork?style=for-the-badge&color=blueviolet" alt="آخرین کامیت" />
   </a>
 </p>
 <p align="center">
@@ -147,7 +147,7 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/1797127235/Toonflow-app/releases">دانلود</a> ·
+  <a href="https://github.com/1797127235/LayWork/releases">دانلود</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/RXFqdgR2Xo0dXZxGfd0cZCGgnwf">راهنمای کاربر</a> ·
   <a href="https://api.toonflow.net/console/plugIn">بازار افزونه‌ها</a> ·
   <a href="https://qcn7xdsqgc4z.feishu.cn/docx/KNBNd9naqolsy6xjAOCcEAkqnRd">مستندات توسعه‌دهندگان</a> ·
@@ -254,9 +254,9 @@ Laywork پلتفرمی متن‌باز برای خلق با هوش مصنوعی 
 
 | سیستم‌عامل | GitHub |
 | --- | --- |
-| Windows | [نسخه‌های انتشار](https://github.com/1797127235/Toonflow-app/releases) |
-| macOS | [نسخه‌های انتشار](https://github.com/1797127235/Toonflow-app/releases) |
-| Android ARM64 | [دانلود APK](https://github.com/1797127235/Toonflow-app/releases/latest) |
+| Windows | [نسخه‌های انتشار](https://github.com/1797127235/LayWork/releases) |
+| macOS | [نسخه‌های انتشار](https://github.com/1797127235/LayWork/releases) |
+| Android ARM64 | [دانلود APK](https://github.com/1797127235/LayWork/releases/latest) |
 
 برنامهٔ Android فقط از دستگاه‌های ARM64 پشتیبانی می‌کند. فایل `toonflow-VERSION-android-arm64.apk` را از صفحهٔ انتشار دانلود و نصب کنید. برنامه یک بک‌اند محلی Bun دارد و می‌تواند مستقل اجرا شود؛ همچنین از طریق «اتصال دستگاه‌ها» در صفحهٔ اصلی، با اسکن کد QR یا ورود دستی اطلاعات، به رایانه یا بک‌اندی با اشتراک‌گذاری فعال در شبکهٔ محلی یا اینترنت متصل می‌شود.
 
@@ -307,7 +307,7 @@ sudo spctl --master-disable
 کد منبع را کلون کنید و دستورهای زیر را در ریشهٔ مخزن اجرا کنید:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 docker compose up -d --build
 ```
@@ -361,7 +361,7 @@ bun --version
 کد منبع را کلون و سرویس را راه‌اندازی کنید:
 
 ```sh
-git clone https://github.com/1797127235/Toonflow-app.git
+git clone https://github.com/1797127235/LayWork.git
 cd Toonflow-app
 bun install --frozen-lockfile
 
@@ -525,7 +525,7 @@ TF-Router درگاه رسمی مدل‌های Laywork است که خودمان �
 
 Laywork تحت [MIT License](../../LICENSE) منتشر می‌شود. وابستگی‌ها و دارایی‌های شخص ثالث همچنان تابع مجوزها و اعلامیه‌های حق نشر خود هستند.
 
-[![تاریخچهٔ ستاره‌های Laywork](https://api.star-history.com/svg?repos=1797127235/Toonflow-app&type=Date)](https://www.star-history.com/#1797127235/Toonflow-app&Date)
+[![تاریخچهٔ ستاره‌های Laywork](https://api.star-history.com/svg?repos=1797127235/LayWork&type=Date)](https://www.star-history.com/#1797127235/LayWork&Date)
 
 > **بند عدم عطف به ماسبق**: کاربرانی که نسخه‌های پیش از v1.0.8 را تحت AGPL-3.0 استفاده کرده‌اند، همچنان تابع AGPL-3.0 هستند. نسخه‌های v1.0.8 تا v1.1.8 همچنان تابع Apache-2.0 و توافق‌نامهٔ تکمیلی آن هستند. این تغییر مجوز شامل آن کاربران نمی‌شود.
 

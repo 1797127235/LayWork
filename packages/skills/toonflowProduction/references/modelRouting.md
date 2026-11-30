@@ -34,8 +34,8 @@
 一个生成段可包含多个镜头，但如果“身份＋多人接触＋长台词＋快速运镜＋换景”同时出现，优先拆段/减少变量，而不是增加强调词。
 
 ## 来源（实际制作须按本地版本/能力复核）
-- Laywork 官方仓库：https://github.com/1797127235/Toonflow-app
-- Laywork 节点工具开发说明：https://github.com/1797127235/Toonflow-app/blob/master/packages/toolScaffold/readme.md
+- Laywork 官方仓库：https://github.com/1797127235/LayWork
+- Laywork 节点工具开发说明：https://github.com/1797127235/LayWork/blob/master/packages/toolScaffold/readme.md
 - Seedance 2.5 官方介绍：https://seed.bytedance.com/en/blog/one-take-creation-flexible-referencing-introducing-seedance-2-5
 - 火山方舟指南：https://docs.volcengine.com/docs/ark/seedance-2-5-prompt-guide?lang=zh
 - MiniMax 官方模型规格：https://platform.minimax.io/docs/guides/video-generation

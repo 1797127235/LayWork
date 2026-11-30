@@ -127,7 +127,7 @@ Priority: optional
 Architecture: ${debArch}
 Maintainer: HBAI-Ltd <ltlctools@outlook.com>
 Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64, gstreamer1.0-plugins-good, gstreamer1.0-libav, libayatana-appindicator3-1, librsvg2-2
-Homepage: https://github.com/1797127235/Toonflow-app
+Homepage: https://github.com/1797127235/LayWork
 Description: Laywork AI creation canvas
  无限画布与 Agent 助手。需要系统提供 GTK 3 与 WebKitGTK 4.1。
 `, 0o644);

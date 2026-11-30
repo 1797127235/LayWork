@@ -4,5 +4,5 @@ export default createNodeConfig({
   name: "frameAnalysisNode",
   displayName: "逐帧拉片",
   author: "Laywork",
-  github: "https://github.com/1797127235/Toonflow-app",
+  github: "https://github.com/1797127235/LayWork",
 }, import.meta.url);

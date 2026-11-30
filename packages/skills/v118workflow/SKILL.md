@@ -5,7 +5,7 @@ metadata:
   version: "1.1.1"
   displayName: v1.1.8 分集制作流程
   author: Laywork
-  github: https://github.com/1797127235/Toonflow-app
+  github: https://github.com/1797127235/LayWork
 ---
 
 # v1.1.8 分集制作流程

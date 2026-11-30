@@ -5,8 +5,8 @@ import conf from "@/utils/conf";
 import type { DesktopRuntime, desktopUpdateAttempt, updateSnapshot } from "@/types/desktop";
 
 const updateBaseUrls = {
-  official: "https://github.com/1797127235/Toonflow-app/releases/latest/download",
-  github: "https://github.com/1797127235/Toonflow-app/releases/latest/download",
+  official: "https://github.com/1797127235/LayWork/releases/latest/download",
+  github: "https://github.com/1797127235/LayWork/releases/latest/download",
 };
 const updateRuntimeId = crypto.randomUUID();
 let cancelledUpdateAttempt: string | undefined;
@@ -59,7 +59,7 @@ function getInstallFailure(local: Awaited<ReturnType<DesktopRuntime["updater"]["
     currentVersion: local.version,
     currentHash: local.hash,
     message,
-    downloadUrl: "https://github.com/1797127235/Toonflow-app/releases/latest",
+    downloadUrl: "https://github.com/1797127235/LayWork/releases/latest",
   };
 }
 

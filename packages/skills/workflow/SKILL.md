@@ -5,7 +5,7 @@ metadata:
   version: "2.8.0"
   displayName: 短剧与分集视频制作
   author: Laywork
-  github: https://github.com/1797127235/Toonflow-app
+  github: https://github.com/1797127235/LayWork
 ---
 
 # Laywork 短剧与分集制作工作流
