@@ -283,8 +283,7 @@ async function uploadAsset(context: ProviderContext, input: MediaInput, signal: 
   // 本来就是公网地址，上游能直接拉，不必再传一遍。
   if (input.type === "url") return input.url;
   const origin = assetGatewayOf(context);
-  const apiKey = apiKeyOf(context);
-  if (!origin || !apiKey) return null;
+  if (!origin) return null;
 
   const bytes = bytesOf(input);
   const contentType = (input.mimeType || (input.name?.match(/\.(mp4|mov)$/i) ? "video/mp4" : "image/jpeg")).toLowerCase();
@@ -293,10 +292,9 @@ async function uploadAsset(context: ProviderContext, input: MediaInput, signal: 
   if (!bytes.byteLength) throw new Error("参考素材内容为空");
   if (bytes.byteLength > ASSET_MAX_BYTES) throw new Error(`参考素材 ${(bytes.byteLength / MB).toFixed(1)} MB 超过素材网关 20 MB 上限，请先压缩`);
 
-  const auth = { Authorization: `Bearer ${apiKey}` };
   const initResponse = await httpRequest(context, `${origin}/upload/init`, {
     method: "POST",
-    headers: { ...auth, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sha256: sha256Hex(bytes), size: bytes.byteLength, contentType }),
     redirect: "error",
   }, signal, 2);

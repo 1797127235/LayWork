@@ -92,7 +92,7 @@ export default createC2aProvider({
 
 分组：\`[haishu-视频模型-yzh渠道]-1.2x\`（doubao-seedance-2.0/2.5、jimeng-seedance-2.5、seedance-2.0/2.5 全系、vidu-q4、kling-omni-4.0、minimax-h3(-multi)、wan3.0-vedio-deal）。\`*-deal\`、\`doubao-seedance-*\`、\`vidu-q4\`、\`wan3.0-vedio-deal\` 按次计费（与时长无关），其余按秒。
 
-**素材网关**填 C2A 官方素材网关（默认 \`https://assets.antest.cc.cd\`），用同一枚 C2A API Key 鉴权：本地素材经三段式上传换成 24 小时公网签名 URL，绕开上游对 base64 请求体的限制。留空则只用内联 Base64。
+**素材网关**填 C2A 官方素材网关（默认 \`https://assets.antest.cc.cd\`），无需 API Key：本地素材经三段式上传换成 24 小时公网签名 URL，绕开上游对 base64 请求体的限制。留空则只用内联 Base64。
 
 参考素材会先在服务端按上游的边长与体积限制缩放压缩，无需手工处理。可用模型取决于 API Key 绑定的分组权限，未开放的分组连 \`/v1/models\` 都查不到；请按实际分组维护模型列表。`,
   rules,

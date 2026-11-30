@@ -81,7 +81,7 @@ export default createC2aProvider({
 
 分组：\`[haishu-视频模型-km渠道]-1.2x\`（doubao-seedance-2-0-*-260128/260615/260628、Kling 3.0/4.0、MiniMax-H3 系列、万相 3.0 video）。价卡按秒；Seedance 四个模型实际按输出 Token 结算，秒价是创建时的预扣估算；MiniMax-H3 系列另有「超出 5 张参考图 ¥0.17/张」的附加费。
 
-**素材网关**填 C2A 官方素材网关（默认 \`https://assets.antest.cc.cd\`），用同一枚 C2A API Key 鉴权：本地素材经三段式上传换成 24 小时公网签名 URL，绕开上游对 base64 请求体的限制。留空则只用内联 Base64。
+**素材网关**填 C2A 官方素材网关（默认 \`https://assets.antest.cc.cd\`），无需 API Key：本地素材经三段式上传换成 24 小时公网签名 URL，绕开上游对 base64 请求体的限制。留空则只用内联 Base64。
 
 参考素材会先在服务端按上游的边长与体积限制缩放压缩，无需手工处理。可用模型取决于 API Key 绑定的分组权限，未开放的分组连 \`/v1/models\` 都查不到；请按实际分组维护模型列表。`,
   rules,
