@@ -432,8 +432,32 @@ function parseImages(context: ProviderContext, payload: Record<string, unknown>)
   return assets;
 }
 
-/** 图生图走 multipart；部分网关只认旧的 JSON 图片对象写法，4xx 时回退一次。 */
+/** 图生图的公网 URL 形态：单图 image、多图 image[]，mask 同构。 */
+async function postEditByUrl(context: ProviderContext, baseUrl: string, fields: Record<string, unknown>, urls: string[], maskUrl: string | undefined, signal: AbortSignal) {
+  const body: Record<string, unknown> = { ...fields };
+  if (urls.length === 1) body.image = { url: urls[0], type: "image_url" };
+  else body.images = urls.map(url => ({ url, type: "image_url" }));
+  if (maskUrl) body.mask = { url: maskUrl, type: "image_url" };
+  return parseImages(context, await post(context, `${baseUrl}/images/edits`, body, signal));
+}
+
+/** 参考图优先经素材网关换成公网 URL 由上游拉取；任一上传失败时回退 multipart 直传。 */
 async function editImage(context: ProviderContext, baseUrl: string, fields: Record<string, unknown>, images: MediaInput[], mask: MediaInput | undefined, signal: AbortSignal) {
+  if (images.length) {
+    const uploaded = await Promise.all(images.map(input => uploadAsset(context, input, signal).catch(() => null)));
+    const maskUploaded = mask ? await uploadAsset(context, mask, signal).catch(() => null) : null;
+    const urls = uploaded.filter((url): url is string => Boolean(url));
+    if (urls.length === images.length && (!mask || maskUploaded)) {
+      try {
+        return await postEditByUrl(context, baseUrl, fields, urls, maskUploaded ?? undefined, signal);
+      } catch (error) {
+        // 只有上游明确拒绝 URL 形态（4xx）才回退 multipart，避免业务错误触发重复提交与计费。
+        const status = Number(/HTTP (\d{3})/.exec(String((error as Error)?.message ?? ""))?.[1]);
+        if (![400, 404, 405, 415, 422].includes(status)) throw error;
+      }
+    }
+  }
+
   const boundary = `----toonflow${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
   const parts: (string | Uint8Array<ArrayBuffer>)[] = [];
   for (const [name, value] of Object.entries(fields)) {
@@ -463,12 +487,7 @@ async function editImage(context: ProviderContext, baseUrl: string, fields: Reco
   const detail = await errorBody(response);
   if (![400, 404, 405, 415, 422].includes(status)) throw new Error(`请求失败（HTTP ${status}）${detail}`);
 
-  const urls = images.map(dataUri);
-  const legacy: Record<string, unknown> = { ...fields };
-  if (urls.length === 1) legacy.image = { url: urls[0], type: "image_url" };
-  else legacy.images = urls.map(url => ({ url, type: "image_url" }));
-  if (mask) legacy.mask = { url: dataUri(mask), type: "image_url" };
-  return parseImages(context, await post(context, `${baseUrl}/images/edits`, legacy, signal));
+  return postEditByUrl(context, baseUrl, fields, images.map(dataUri), mask ? dataUri(mask) : undefined, signal);
 }
 
 async function runImage(context: ProviderContext, request: ImageRequest): Promise<MediaAsset[]> {
