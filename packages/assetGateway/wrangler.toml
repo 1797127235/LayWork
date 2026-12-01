@@ -1,0 +1,36 @@
+name = "asset-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+account_id = "197a224f254646a25866f146a1901ea2"
+
+# custom_domain 由 wrangler 自动建 DNS 与证书；workers_dev 默认关闭，只走自定义域。
+routes = [{ pattern = "assets.antest.cc.cd", custom_domain = true }]
+
+# 私有桶，公网读取只经 Worker 的 /f/* 签名校验；ref/ 前缀由生命周期规则 24h 自动删除。
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "infinite-canvas-assets"
+
+# 次数额度计数器（按 IP / 全局各一实例），sqlite 持久化。
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiter"
+
+# 迁移史：v1 建（按 key 限流）→ v2 删（无 key 期）→ v3 重建（按次数限流）。
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
+
+[[migrations]]
+tag = "v2"
+deleted_classes = ["RateLimiter"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["RateLimiter"]
+
+[vars]
+GATEWAY_ORIGIN = "https://assets.antest.cc.cd"
+# 每 IP 每日上传次数；全局每日总次数兜底。只限次数，体积由单文件 20 MiB 上限隐式封顶。
+DAILY_COUNT = "50"
+GLOBAL_DAILY_COUNT = "2000"
