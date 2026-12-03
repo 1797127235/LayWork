@@ -143,13 +143,6 @@ import { ElMessage } from "element-plus";
 import { isMobile, isDesktop } from "@/lib/platform";
 import { storeToRefs } from "pinia";
 import { IconFolders, IconUnlink, IconX } from "@tabler/icons-vue";
-import * as vueRuntime from "vue";
-import * as vueFlowRuntime from "@vue-flow/core";
-import * as elementPlusRuntime from "element-plus";
-import * as threeRuntime from "three";
-import { runAgentLoop } from "@earendil-works/pi-agent-core";
-import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
-import "element-plus/dist/index.css";
 import {
   VueFlow,
   PanOnScrollMode,
@@ -1129,11 +1122,6 @@ onBeforeUnmount(() => {
   loadRequest++;
 });
 
-const nodeWindow = window as typeof window & {
-  toonflowNodeHost?: { vue: typeof vueRuntime; vueFlow: typeof vueFlowRuntime; elementPlus: typeof elementPlusRuntime; three: typeof threeRuntime; ai: { runAgentLoop: typeof runAgentLoop; createAssistantMessageEventStream: typeof createAssistantMessageEventStream } };
-  toonflowNodes?: NodeTypesObject;
-};
-nodeWindow.toonflowNodeHost = { vue: vueRuntime, vueFlow: vueFlowRuntime, elementPlus: elementPlusRuntime, three: threeRuntime, ai: { runAgentLoop, createAssistantMessageEventStream } };
 provide("nodeConfig", (nodeType: string) => nodeConfigs.value[nodeType] ?? {});
 provide("workspaceFiles", () => {
   const directory = project.value?.directory;

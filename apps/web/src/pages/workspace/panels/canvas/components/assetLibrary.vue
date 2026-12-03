@@ -91,8 +91,8 @@
 
   <el-dialog v-model="saveVisible" title="保存到素材库" width="460px" alignCenter appendToBody :closeOnClickModal="false" @opened="assetNameInput?.select()">
     <el-form class="saveForm" labelPosition="top" @submit.prevent="saveAsset">
-      <el-form-item label="素材名称">
-        <el-input ref="assetNameInput" v-model="assetName" aria-label="素材名称" placeholder="输入完整文件名" :disabled="saving" @keydown.enter.prevent="saveAsset" />
+      <el-form-item :label="choosingFolder ? '文件夹名称' : '素材名称'">
+        <el-input ref="assetNameInput" v-model="assetName" :aria-label="choosingFolder ? '文件夹名称' : '素材名称'" :placeholder="choosingFolder ? '' : '输入完整文件名'" :disabled="saving" @keydown.enter.prevent="saveAsset" />
       </el-form-item>
       <el-form-item v-if="outputs.length > 1" label="节点输出">
         <el-select v-model="selectedOutput" aria-label="节点输出" :disabled="saving">
@@ -148,6 +148,8 @@ const visible = defineModel<boolean>({ default: false });
 const emit = defineEmits<{ width: [value: number] }>();
 const saveVisible = ref(false);
 const saving = ref(false);
+const choosingFolder = ref(false);
+let folderChoice: ((path?: string) => void) | undefined;
 const sources = ref<AssetSource[]>([]);
 const groups = ref<AssetEntry[]>([]);
 const entries = ref<AssetEntry[]>([]);
@@ -182,6 +184,12 @@ const visibleCount = ref(24);
 const drawerWidth = ref(360);
 const libraryScrollRef = ref<{ wrapRef?: HTMLElement }>();
 watch(drawerWidth, value => emit("width", value), { immediate: true });
+watch(saveVisible, open => {
+  if (open) return;
+  folderChoice?.();
+  folderChoice = undefined;
+  choosingFolder.value = false;
+});
 const groupCache = new Map<string, AssetEntry[]>();
 const readOnlyFolder = computed(() => folder.value.startsWith("@") && !folder.value.startsWith("@local"));
 function isRemoteSource(path: string) {
@@ -527,6 +535,7 @@ async function openSave(label: string, items: AssetOutput[]) {
   assetName.value = label.endsWith(extension.value) ? label : `${label}${extension.value}`;
   saveDirectory.value = readOnlyFolder.value ? "" : localPath(folder.value);
   saveFolderName.value = undefined;
+  choosingFolder.value = false;
   sourceDirectory = props.directory;
   saveVisible.value = true;
   try {
@@ -536,9 +545,30 @@ async function openSave(label: string, items: AssetOutput[]) {
   }
 }
 
+function chooseFolder(name: string) {
+  folderChoice?.();
+  const choice = new Promise<string | undefined>(resolve => { folderChoice = resolve; });
+  outputs.value = [];
+  assetName.value = name;
+  saveDirectory.value = readOnlyFolder.value ? "" : localPath(folder.value);
+  saveFolderName.value = undefined;
+  choosingFolder.value = true;
+  saveVisible.value = true;
+  fetchLayer("").then(data => { saveTreeData.value = data.filter(entry => entry.type === "directory"); }).catch(showError);
+  return choice;
+}
+
 async function saveAsset() {
   const output = outputs.value[selectedOutput.value]?.output;
   const name = assetName.value.trim();
+  if (choosingFolder.value) {
+    if (saving.value || saveFolderName.value !== undefined || !name || /[\\/]/.test(name)) return;
+    folderChoice?.(saveDirectory.value === "" ? name : `${saveDirectory.value}/${name}`);
+    folderChoice = undefined;
+    choosingFolder.value = false;
+    saveVisible.value = false;
+    return;
+  }
   if (!output || !name || /[\\/]/.test(name) || saving.value || saveFolderName.value !== undefined) return;
   const path = saveDirectory.value === "" ? name : `${saveDirectory.value}/${name}`;
   saving.value = true;
@@ -557,7 +587,7 @@ async function saveAsset() {
   }
 }
 
-defineExpose({ openSave });
+defineExpose({ openSave, chooseFolder });
 </script>
 <style lang="scss" scoped>
 .assetLibrary {

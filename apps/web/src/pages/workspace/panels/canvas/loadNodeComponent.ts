@@ -1,5 +1,17 @@
 import type { NodeTypesObject } from "@vue-flow/core";
 import { shallowReactive, type Component } from "vue";
+import * as vueRuntime from "vue";
+import * as vueFlowRuntime from "@vue-flow/core";
+import * as elementPlusRuntime from "element-plus";
+import "element-plus/theme-chalk/index.css";
+import * as threeRuntime from "three";
+import { runAgentLoop } from "@earendil-works/pi-agent-core";
+import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+
+// 节点 UMD 脚本从这里取宿主共享的运行时；画布与白模预演都经此加载节点。
+(window as typeof window & { toonflowNodeHost?: unknown }).toonflowNodeHost = {
+  vue: vueRuntime, vueFlow: vueFlowRuntime, elementPlus: elementPlusRuntime, three: threeRuntime, ai: { runAgentLoop, createAssistantMessageEventStream },
+};
 
 type NodeComponent = Exclude<NodeTypesObject[string], string>;
 

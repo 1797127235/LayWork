@@ -13,12 +13,16 @@
         </button>
       </div>
       <nav class="sidebarNav" aria-label="首页导航">
-        <button v-for="section in homeSections" :key="section.id" class="sidebarItem" :class="{ active: !skillsOpen && activeSection === section.id }" type="button" :aria-current="!skillsOpen && activeSection === section.id ? 'location' : undefined" :aria-label="translate(section.label)" :title="translate(section.label)" @click="scrollToSection(section.id)">
+        <button v-for="section in homeSections" :key="section.id" class="sidebarItem" :class="{ active: !skillsOpen && !trumanMapOpen && activeSection === section.id }" type="button" :aria-current="!skillsOpen && !trumanMapOpen && activeSection === section.id ? 'location' : undefined" :aria-label="translate(section.label)" :title="translate(section.label)" @click="scrollToSection(section.id)">
           <component :is="section.icon" :size="18" aria-hidden="true" />
           <span class="sidebarText">{{ translate(section.label) }}</span>
         </button>
+        <button class="sidebarItem" :class="{ active: trumanMapOpen }" type="button" aria-label="白模预演" title="白模预演" :aria-current="trumanMapOpen ? 'page' : undefined" @click="openTrumanMap">
+          <icon-building-skyscraper :size="18" aria-hidden="true" />
+          <span class="sidebarText">白模预演</span>
+        </button>
         <hr class="sidebarDivider" />
-        <button class="sidebarItem" :class="{ active: skillsOpen }" type="button" aria-label="技能" title="技能" :aria-current="skillsOpen ? 'page' : undefined" @click="skillsOpen = true">
+        <button class="sidebarItem" :class="{ active: skillsOpen }" type="button" aria-label="技能" title="技能" :aria-current="skillsOpen ? 'page' : undefined" @click="openSkills">
           <icon-book :size="18" aria-hidden="true" />
           <span class="sidebarText">技能</span>
         </button>
@@ -44,7 +48,7 @@
         </button>
       </div>
     </aside>
-    <el-scrollbar v-show="!skillsOpen" ref="pageScroll" class="pageScroll" @scroll="updateActiveSection">
+    <el-scrollbar v-show="!skillsOpen && !trumanMapOpen" ref="pageScroll" class="pageScroll" @scroll="updateActiveSection">
       <div class="pageBody">
         <el-main class="pageContent">
           <section class="creationPanel" data-home-section="home" aria-label="创建项目">
@@ -125,6 +129,13 @@
         </el-main>
       </div>
     </el-scrollbar>
+    <el-scrollbar v-if="trumanMapOpen" class="pageScroll">
+      <div class="pageBody">
+        <el-main class="pageContent">
+          <trumanMapPage />
+        </el-main>
+      </div>
+    </el-scrollbar>
     <skillsPage v-if="skillsOpen" class="skillsView" />
     <assetLibraryDialog v-model="assetsVisible" />
     <settings v-model="settingsVisible" />
@@ -166,9 +177,11 @@ import workspacePicker from "./workspacePicker.vue";
 import type { RemixRequest } from "./remixTemplates";
 import { createRemixCanvas } from "./remixCanvas";
 
+const trumanMapPage = defineAsyncComponent(() => import("./pages/trumanMap/index.vue"));
 const settingsVisible = ref(false);
 const assetsVisible = ref(false);
 const skillsOpen = ref(false);
+const trumanMapOpen = ref(false);
 const mobileConnectVisible = ref(false);
 const sidebarCollapsed = ref(false);
 const pageScroll = ref<ScrollbarInstance>();
@@ -273,7 +286,18 @@ const projectListExpanded = ref(false);
 const sortedProjects = computed(() => [...projectList.value].sort((left, right) => right.lastOpenedAt - left.lastOpenedAt));
 const visibleProjects = computed(() => projectListExpanded.value ? sortedProjects.value : sortedProjects.value.slice(0, projectPreviewCount));
 
+function openSkills() {
+  trumanMapOpen.value = false;
+  skillsOpen.value = true;
+}
+
+function openTrumanMap() {
+  skillsOpen.value = false;
+  trumanMapOpen.value = true;
+}
+
 function scrollToSection(section: string) {
+  trumanMapOpen.value = false;
   if (skillsOpen.value) {
     skillsOpen.value = false;
     nextTick(() => scrollToSection(section));
