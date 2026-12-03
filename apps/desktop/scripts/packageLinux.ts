@@ -29,6 +29,38 @@ const icon = resolve("packages/assets/logo.iconset/icon_512x512.png");
 const installRoot = "/opt/laywork";
 const debFile = join(artifactDir, `laywork_${desktopConfig.app.version}_${debArch}.deb`);
 const appImageFile = join(artifactDir, `Laywork-${desktopConfig.app.version}-${appArch}.AppImage`);
+const runtimeKey = `linux-${process.arch}`;
+const runtimeInfo = await file(resolve(projectDir, "apps/desktop/runtimeInfo.json")).json() as {
+  version: string;
+  platforms: Record<string, {
+    archiveSize: number;
+    archiveSha256: string;
+    executableSize: number;
+    executableSha256: string;
+  }>;
+};
+const runtimeEntry = runtimeInfo.platforms[runtimeKey];
+if (!runtimeEntry
+  || ![runtimeEntry.archiveSize, runtimeEntry.executableSize].every((value) => Number.isSafeInteger(value) && value > 0)
+  || ![runtimeEntry.archiveSha256, runtimeEntry.executableSha256].every((value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value))) {
+  throw new Error(`缺少 ${runtimeKey} 的必要运行时下载校验信息。`);
+}
+const dependencies = await file(resolve(projectDir, ".hutch/dependencies.lock")).json() as {
+  objects?: Array<{ type?: string; toolchain?: string; platform?: string; version?: string }>;
+};
+const bunToolchain = dependencies.objects?.find((item) =>
+  item.type === "toolchain" && item.toolchain === "bun" && item.platform === runtimeKey && item.version === runtimeInfo.version
+);
+if (!bunToolchain) throw new Error(`Bun 托管版本与 ${runtimeKey} 下载校验清单不一致。`);
+const bunArchiveName = `bun-linux-${process.arch === "x64" ? "x64" : "aarch64"}`;
+const bunArchiveMember = `${bunArchiveName}/bun`;
+// 下载源按可用性排序，脚本会逐个尝试并在校验通过后停止。
+const bunSources = [
+  `https://registry.npmmirror.com/-/binary/bun/bun-v${runtimeInfo.version}/${bunArchiveName}.zip`,
+  `https://cdn.npmmirror.com/binaries/bun/bun-v${runtimeInfo.version}/${bunArchiveName}.zip`,
+  `https://github.com/oven-sh/bun/releases/download/bun-v${runtimeInfo.version}/${bunArchiveName}.zip`,
+  `https://sourceforge.net/projects/bun.mirror/files/bun-v${runtimeInfo.version}/${bunArchiveName}.zip/download`,
+];
 
 if (!existsSync(icon)) throw new Error("缺少应用图标 packages/assets/logo.iconset/icon_512x512.png。");
 for (const command of ["dpkg-deb", "mksquashfs", "tar"]) {
@@ -120,41 +152,7 @@ StartupNotify=true
   mkdirSync(join(debRoot, "usr/share/icons/hicolor/512x512/apps"), { recursive: true });
   copyFileSync(icon, join(debRoot, "usr/share/icons/hicolor/512x512/apps/laywork.png"));
   chmodSync(join(debRoot, "usr/share/icons/hicolor/512x512/apps/laywork.png"), 0o644);
-  await writeText(join(debRoot, "DEBIAN/control"), `Package: laywork
-Version: ${desktopConfig.app.version}
-Section: graphics
-Priority: optional
-Architecture: ${debArch}
-Maintainer: HBAI-Ltd <ltlctools@outlook.com>
-Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64, gstreamer1.0-plugins-good, gstreamer1.0-libav, libayatana-appindicator3-1, librsvg2-2
-Homepage: https://github.com/1797127235/LayWork
-Description: Laywork AI creation canvas
- 无限画布与 Agent 助手。需要系统提供 GTK 3 与 WebKitGTK 4.1。
-`, 0o644);
-  await writeText(join(debRoot, "DEBIAN/postinst"), `#!/bin/sh
-set -e
-if [ "$1" = "configure" ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -q /usr/share/icons/hicolor || true
-fi
-if command -v update-desktop-database >/dev/null 2>&1; then
-  update-desktop-database -q /usr/share/applications || true
-fi
-`, 0o755);
-  // 卸载不删除 ~/.local/share/toonflow，避免清掉用户项目与设置。
-  await writeText(join(debRoot, "DEBIAN/postrm"), `#!/bin/sh
-set -e
-if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
-  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -q /usr/share/icons/hicolor || true
-  fi
-  if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database -q /usr/share/applications || true
-  fi
-fi
-`, 0o755);
-  mkdirSync(artifactDir, { recursive: true });
-  await $`dpkg-deb --root-owner-group -Zxz --build ${debRoot} ${debFile}`;
-
+  // AppImage 需要完整 bun，必须在 deb 运行时占位前生成。
   const appDir = join(stage, "AppDir");
   cpSync(join(debRoot, "opt"), join(appDir, "opt"), { recursive: true });
   await writeText(join(appDir, "AppRun"), `#!/bin/sh
@@ -175,9 +173,82 @@ MimeType=x-scheme-handler/toonflow;
   copyFileSync(icon, join(appDir, "laywork.png"));
   const squash = join(stage, "app.squashfs");
   await $`mksquashfs ${appDir} ${squash} -all-root -noappend -no-progress`;
-  const runtime = await ensureRuntime();
-  await $`cat ${runtime} ${squash} > ${appImageFile}`;
+  const appImageRuntime = await ensureRuntime();
+  await $`cat ${appImageRuntime} ${squash} > ${appImageFile}`;
   chmodSync(appImageFile, 0o755);
+
+  // deb 仅保留空占位，preinst 下载并校验归档后由 postinst 安装到 bin/bun。
+  const bunPath = join(debRoot, "opt/laywork/app/bin/bun");
+  if (!existsSync(bunPath)
+    || await file(bunPath).size !== runtimeEntry.executableSize
+    || await sha256(bunPath) !== runtimeEntry.executableSha256) {
+    throw new Error("构建产物中的 Bun 与下载校验清单不一致，已停止打包。");
+  }
+  await write(bunPath, "");
+  chmodSync(bunPath, 0o755);
+
+  const installedSize = (await $`du -sk ${join(debRoot, "opt")} ${join(debRoot, "usr")}`.text())
+    .trim()
+    .split("\n")
+    .reduce((total, line) => total + Number(line.split(/\s+/)[0]), 0)
+    + Math.ceil(runtimeEntry.executableSize / 1024);
+  await writeText(join(debRoot, "DEBIAN/control"), `Package: laywork
+Version: ${desktopConfig.app.version}
+Section: graphics
+Priority: optional
+Architecture: ${debArch}
+Installed-Size: ${installedSize}
+Maintainer: HBAI-Ltd <ltlctools@outlook.com>
+Pre-Depends: ca-certificates, curl, unzip
+Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.1-0t64, gstreamer1.0-plugins-good, gstreamer1.0-libav, libayatana-appindicator3-1, librsvg2-2
+Homepage: https://github.com/1797127235/LayWork
+Description: Laywork AI creation canvas
+ 无限画布与 Agent 助手。需要系统提供 GTK 3 与 WebKitGTK 4.1。
+`, 0o644);
+
+  const installerTemplate = await file(join(installerDir, "installLinuxRuntime.sh")).text();
+  if (installerTemplate.split("# runtimeConfig").length !== 2) {
+    throw new Error("Linux 运行时安装脚本必须包含唯一的 # runtimeConfig 配置入口。");
+  }
+  const quoteShell = (value: string | number) => `'${String(value).replace(/'/g, "'\\''")}'`;
+  const installerScript = installerTemplate.replace("# runtimeConfig", [
+    `runtimeVersion=${quoteShell(runtimeInfo.version)}`,
+    `runtimeArch=${quoteShell(process.arch)}`,
+    `archiveSize=${quoteShell(runtimeEntry.archiveSize)}`,
+    `archiveSha256=${quoteShell(runtimeEntry.archiveSha256)}`,
+    `executableSize=${quoteShell(runtimeEntry.executableSize)}`,
+    `executableSha256=${quoteShell(runtimeEntry.executableSha256)}`,
+    `archiveMember=${quoteShell(bunArchiveMember)}`,
+    `runtimeSources=${quoteShell(bunSources.join(" "))}`,
+  ].join("\n"));
+  await writeText(join(debRoot, "DEBIAN/preinst"), installerScript, 0o755);
+  await writeText(join(debRoot, "DEBIAN/postinst"), `${installerScript}
+if [ "$phase" = "configure" ]; then
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q /usr/share/icons/hicolor || true
+  fi
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+  fi
+fi
+`, 0o755);
+  // 卸载不删除 ~/.local/share/toonflow，避免清掉用户项目与设置。
+  await writeText(join(debRoot, "DEBIAN/postrm"), `#!/bin/sh
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+  if [ -d /var/cache/laywork ] && [ ! -L /var/cache/laywork ]; then
+    rm -rf /var/cache/laywork
+  fi
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q /usr/share/icons/hicolor || true
+  fi
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q /usr/share/applications || true
+  fi
+fi
+`, 0o755);
+  mkdirSync(artifactDir, { recursive: true });
+  await $`dpkg-deb --root-owner-group -Zxz --build ${debRoot} ${debFile}`;
   console.log(`deb 安装包：${debFile}`);
   console.log(`AppImage：${appImageFile}`);
 } finally {

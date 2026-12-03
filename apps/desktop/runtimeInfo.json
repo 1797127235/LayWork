@@ -1,0 +1,17 @@
+{
+  "version": "1.4.0",
+  "platforms": {
+    "linux-x64": {
+      "archiveSize": 36697619,
+      "archiveSha256": "2d03fb5fb83ac8b567aca0a281b2ce1a1a19d488f56c2968d88c3f25e92fe452",
+      "executableSize": 80761952,
+      "executableSha256": "33d56b070be6a9e3da0ab013038b43d1645d0534ca811ecdba4472599117eb4b"
+    },
+    "linux-arm64": {
+      "archiveSize": 36641863,
+      "archiveSha256": "4b1a332ee861983eb93bcfe6f770fff94e3e31b2c388bdaea3c8ed35e58eed0e",
+      "executableSize": 80600240,
+      "executableSha256": "086c4121c8738a8e0f5ed730e8a461bc3973b4444e372ddb77aef9a747fa2ae9"
+    }
+  }
+}
