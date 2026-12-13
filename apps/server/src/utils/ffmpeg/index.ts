@@ -19,7 +19,7 @@ export function onRequired(listener: () => void) {
   return () => { requiredListeners.delete(listener); };
 }
 
-export async function createWorkspaceFfmpeg(cwd: string, signal?: AbortSignal) {
+export async function prepareWorkspaceFfmpeg(signal?: AbortSignal) {
   signal?.throwIfAborted();
   const { tools } = await getStatus();
   signal?.throwIfAborted();
@@ -29,9 +29,14 @@ export async function createWorkspaceFfmpeg(cwd: string, signal?: AbortSignal) {
       name: "FfmpegRequiredError", code: "FFMPEG_REQUIRED", status: 424,
     });
   }
+  return { ffmpeg: tools.ffmpeg.path, ffprobe: tools.ffprobe.path };
+}
+
+export async function createWorkspaceFfmpeg(cwd: string, signal?: AbortSignal) {
+  const paths = await prepareWorkspaceFfmpeg(signal);
   const ffmpeg = createFfmpeg(cwd);
-  ffmpeg.setFfmpegPath(tools.ffmpeg.path);
-  ffmpeg.setFfprobePath(tools.ffprobe.path);
+  ffmpeg.setFfmpegPath(paths.ffmpeg);
+  ffmpeg.setFfprobePath(paths.ffprobe);
   return ffmpeg;
 }
 

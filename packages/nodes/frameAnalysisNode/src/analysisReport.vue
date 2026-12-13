@@ -45,9 +45,9 @@
                   </el-radio-group>
                 </div>
                 <div v-if="previewFile" class="previewStage">
-                  <p v-if="previewError" class="previewMessage" role="alert">{{ previewError }}</p>
-                  <img v-else-if="previewUrl && previewFile.mimeType === 'image/jpeg'" :key="previewUrl" :src="previewUrl" :alt="`镜头 S${String(selectedScene.index).padStart(2, '0')} 关键帧`" @error="previewError = '关键帧无法预览，文件可能已被移动或删除'" />
-                  <video v-else-if="previewUrl" ref="previewVideo" :key="previewUrl" :src="previewUrl" controls playsinline preload="metadata" :aria-label="`镜头 S${String(selectedScene.index).padStart(2, '0')} 视频片段`" @error="previewError = '视频片段无法预览，文件可能已被移动或删除'" />
+                  <p v-if="previewErrorText" class="previewMessage" role="alert">{{ previewErrorText }}</p>
+                  <img v-else-if="previewMediaSrc && previewFile.mimeType === 'image/jpeg'" :key="previewMediaSrc" :src="previewMediaSrc" :alt="`镜头 S${String(selectedScene.index).padStart(2, '0')} 关键帧`" @load="handleLoaded" @error="handleError" />
+                  <video v-else-if="previewMediaSrc" ref="previewVideo" :key="previewMediaSrc" :src="previewMediaSrc" controls playsinline preload="metadata" :aria-label="`镜头 S${String(selectedScene.index).padStart(2, '0')} 视频片段`" @loadeddata="handleLoaded" @error="handleError" />
                   <p v-else class="previewMessage" role="status">正在读取画面…</p>
                 </div>
                 <div v-if="selectedScene.annotation" class="sceneAnnotation">
@@ -90,6 +90,7 @@ import { ElAlert, ElButton, ElDialog, ElRadioButton, ElRadioGroup, ElScrollbar, 
 import { IconClock, IconDownload, IconMovie, IconSparkles, IconWaveSine } from "@tabler/icons-vue";
 import { useNodeFiles } from "@toonflow/nodes-scaffold/workspaceFiles";
 import type { NodeMediaValue } from "@toonflow/nodes-scaffold/values";
+import { useMediaPreview } from "@toonflow/node-shared/mediaPreview";
 import type { AnalysisResult } from "./videoAnalysis";
 import { formatSceneTime } from "./resultNodes";
 
@@ -117,6 +118,11 @@ watch(previewFile, () => {
 onBeforeUnmount(() => previewVideo.value?.pause());
 // 仅加载当前选中的画面，切换镜头或关闭报告时由宿主释放文件 URL。
 const previewUrl = files.useFileUrl(previewFile, () => { previewError.value = "画面读取失败，文件可能已被移动或删除"; });
+const { src: previewMediaSrc, error: previewMediaError, handleError, handleLoaded } = useMediaPreview(
+  previewUrl,
+  () => previewFile.value?.mimeType.startsWith("video/") ? "video" : "image",
+);
+const previewErrorText = computed(() => previewError.value || previewMediaError.value);
 const manifestUrl = files.useFileUrl(
   computed(() => visible.value ? { url: props.result.manifest, mimeType: "application/json" } : undefined),
   () => { manifestError.value = "拉片清单读取失败，文件可能已被移动或删除"; },

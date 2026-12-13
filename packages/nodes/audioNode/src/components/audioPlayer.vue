@@ -1,6 +1,6 @@
 <template>
   <div class="audioPlayer" @keydown.stop>
-    <audio ref="audio" :src="src" preload="auto" :aria-label="label" @loadedmetadata="readMetadata" @durationchange="readDuration" @timeupdate="readTime" @play="startProgress(); emit('play')" @pause="stopProgress" @ended="stopProgress" @volumechange="readVolume" @error="mediaError" />
+    <audio ref="audio" :src="playbackSrc" preload="auto" :aria-label="label" @loadedmetadata="readMetadata" @loadeddata="readPreview" @durationchange="readDuration" @timeupdate="readTime" @play="startProgress(); emit('play')" @pause="stopProgress" @ended="stopProgress" @volumechange="readVolume" @error="mediaError" />
     <div class="waveformPanel" :class="{ unavailable: !duration || failed }">
       <div class="waveformTrack">
         <slot name="track" :duration="duration" :currentTime="currentTime" :peaks="peaks">
@@ -9,7 +9,7 @@
               <rect v-for="(peak, index) in peaks" :key="index" :x="index * 4 + 1" :y="50 - Math.max(2, peak * 78) / 2" width="2" :height="Math.max(2, peak * 78)" rx="1" />
             </svg>
           </template>
-          <span v-else class="waveformStatus">{{ failed ? '无法播放音频' : waveformLoading ? '正在读取波形…' : '当前音频无法显示波形' }}</span>
+          <span v-else class="waveformStatus">{{ previewError || (preparingPreview ? '正在生成兼容预览…' : waveformSkipped ? '音频较大，已跳过波形' : failed ? '无法播放音频' : waveformLoading ? '正在读取波形…' : '当前音频无法显示波形') }}</span>
           <span v-if="duration && !failed" class="playhead" :style="{ left: `${progress}%` }" aria-hidden="true" />
           <input
             class="seekInput nodrag nopan nowheel"
@@ -44,13 +44,19 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { ElButton, ElMessage } from "element-plus";
 import { IconPlayerPlay, IconPlayerPause, IconVolume, IconVolumeOff } from "@tabler/icons-vue";
+import { useMediaPreview } from "@toonflow/node-shared/mediaPreview";
 import { getWaveformPeaks } from "../audioWaveform";
 
 const { src, label = "节点音频" } = defineProps<{ src: string; label?: string }>();
+const mediaPreview = useMediaPreview(() => src, "audio");
+const { src: playbackSrc, preparing: preparingPreview, error: previewError } = mediaPreview;
 const emit = defineEmits<{ loadedmetadata: [event: Event]; play: [] }>();
 const audio = ref<HTMLAudioElement>();
 const peaks = shallowRef<number[]>([]);
 const waveformLoading = ref(false);
+const waveformSkipped = ref(false);
+// 完整解码会为每个声道分配 Float32 缓冲，超过此大小容易导致页面卡顿或内存不足。
+const waveformSizeLimit = 32 * 1024 * 1024;
 const currentTime = ref(0);
 const duration = ref(0);
 const playing = ref(false);
@@ -61,7 +67,7 @@ const progress = computed(() => duration.value ? Math.min(100, Math.max(0, curre
 let animationFrame = 0;
 let disposed = false;
 
-watch(() => src, async (value, _previous, onCleanup) => {
+watch(playbackSrc, async (value, _previous, onCleanup) => {
   const controller = new AbortController();
   onCleanup(() => controller.abort());
   audio.value?.pause();
@@ -70,12 +76,27 @@ watch(() => src, async (value, _previous, onCleanup) => {
   failed.value = false;
   peaks.value = [];
   waveformLoading.value = true;
+  waveformSkipped.value = false;
+  if (!value) {
+    waveformLoading.value = false;
+    return;
+  }
   try {
     const response = await fetch(value, { signal: controller.signal });
     if (!response.ok) throw new Error("无法读取音频");
+    const length = Number(response.headers.get("content-length"));
+    if (Number.isFinite(length) && length > waveformSizeLimit) {
+      waveformSkipped.value = true;
+      await response.body?.cancel();
+      return;
+    }
     const content = await response.arrayBuffer();
     controller.signal.throwIfAborted();
-    // 使用浏览器完整解码后仅保留 128 个峰值；超长素材的解码内存开销可通过服务端分段提取优化。
+    if (content.byteLength > waveformSizeLimit) {
+      waveformSkipped.value = true;
+      return;
+    }
+    // 使用浏览器完整解码后仅保留 128 个峰值；更大素材暂跳过波形，保留播放与定位。
     const context = new OfflineAudioContext(1, 1, 48000);
     const buffer = await context.decodeAudioData(content);
     controller.signal.throwIfAborted();
@@ -104,8 +125,18 @@ function readDuration() {
 }
 
 function readMetadata(event: Event) {
+  if (!isCurrent(event)) return;
   readDuration();
   emit("loadedmetadata", event);
+}
+
+function isCurrent(event: Event) {
+  const target = event.currentTarget as HTMLAudioElement;
+  return !!playbackSrc.value && target.currentSrc === new URL(playbackSrc.value, document.baseURI).href;
+}
+
+function readPreview(event: Event) {
+  if (isCurrent(event) && mediaPreview.handleLoaded(event)) failed.value = false;
 }
 
 function readTime() {
@@ -175,9 +206,10 @@ function toggleMute() {
   audio.value.muted = !(muted.value || !volume.value);
 }
 
-function mediaError() {
+function mediaError(event: Event) {
   failed.value = true;
   stopProgress();
+  mediaPreview.handleError(event);
 }
 </script>
 

@@ -1,28 +1,29 @@
 <template>
   <div class="referenceItem" role="group" :title="title" :aria-label="title" @keydown.enter.self.stop.prevent="imageRef?.showPreview()" @keydown.space.self.stop.prevent="imageRef?.showPreview()">
     <el-image
-      v-if="item.dataType === 'IMAGE' && previewUrl && !previewError"
+      v-if="item.dataType === 'IMAGE' && mediaSrc && !preparingPreview && !previewErrorText"
       ref="imageRef"
       class="preview"
-      :src="previewUrl"
-      :previewSrcList="[previewUrl]"
+      :src="mediaSrc"
+      :previewSrcList="[mediaSrc]"
       previewTeleported
       fit="cover"
       :alt="`预览引用 ${index}`"
       draggable="false"
       @click.stop
-      @error="mediaError" />
+      @load="handleLoaded"
+      @error="previewFailed" />
     <video
-      v-else-if="item.dataType === 'VIDEO' && previewUrl && !previewError"
+      v-else-if="item.dataType === 'VIDEO' && mediaSrc && !preparingPreview && !previewErrorText"
       class="preview"
-      :src="previewUrl"
+      :src="mediaSrc"
       preload="auto"
       muted
       playsinline
       aria-hidden="true"
       @loadedmetadata="readDuration"
       @loadeddata="readVideoPreview"
-      @error="mediaError" />
+      @error="previewFailed" />
     <component v-else :is="itemIcon" class="typeIcon" :size="21" aria-hidden="true" />
     <el-button
       class="removeButton nodrag nopan"
@@ -35,7 +36,7 @@
       @dblclick.stop
       @click.stop="emit('remove')" />
     <span class="indexBadge" aria-hidden="true">{{ index }}</span>
-    <div v-if="item.dataType === 'VIDEO' && previewUrl && !previewError" class="videoInfo" aria-hidden="true">
+    <div v-if="item.dataType === 'VIDEO' && mediaSrc && !preparingPreview && !previewErrorText" class="videoInfo" aria-hidden="true">
       <icon-player-play :size="12" />
       <span v-if="duration">{{ duration }}</span>
     </div>
@@ -48,6 +49,7 @@ import { ElButton, ElImage } from "element-plus";
 import { IconX, IconFileText, IconPhoto, IconVideo, IconMusic, IconPlayerPlay } from "@tabler/icons-vue";
 import { useNodeFiles } from "@toonflow/nodes-scaffold/workspaceFiles";
 import type { NodeInputValue } from "@toonflow/nodes-scaffold/values";
+import { useMediaPreview } from "../mediaPreview";
 
 const props = defineProps<{ item: NodeInputValue; index: number }>();
 const emit = defineEmits<{ remove: []; preview: [url: string] }>();
@@ -57,9 +59,16 @@ const duration = ref("");
 const videoThumbnail = ref("");
 const media = computed(() => props.item.value !== undefined && (props.item.dataType === "IMAGE" || props.item.dataType === "VIDEO") ? { ...props.item.value } : undefined);
 const itemIcon = computed(() => props.item.dataType === "IMAGE" ? IconPhoto : props.item.dataType === "VIDEO" ? IconVideo : props.item.dataType === "AUDIO" ? IconMusic : IconFileText);
+const { useFileUrl } = useNodeFiles();
+const previewUrl = useFileUrl(media, error => {
+  previewError.value = error instanceof Error ? error.message : "读取引用文件失败";
+});
+const mediaPreview = useMediaPreview(previewUrl, () => props.item.dataType === "VIDEO" ? "video" : "image");
+const { src: mediaSrc, preparing: preparingPreview, error: previewMediaError, handleError, handleLoaded } = mediaPreview;
+const previewErrorText = computed(() => previewError.value || previewMediaError.value);
 const title = computed(() => {
   const content = props.item.value === undefined ? "暂无内容" : props.item.dataType === "STRING" ? props.item.value : props.item.dataType === "FILE" ? props.item.value.url.split(/[\\/]/).pop() || "文件" : props.item.dataType === "VIDEO" ? "视频" : props.item.dataType === "AUDIO" ? "音频" : "图片";
-  return `引用 ${props.index}：${content}${previewError.value ? `（${previewError.value}）` : ""}`;
+  return `引用 ${props.index}：${content}${previewErrorText.value ? `（${previewErrorText.value}）` : ""}`;
 });
 
 watch(media, () => {
@@ -67,22 +76,22 @@ watch(media, () => {
   duration.value = "";
   videoThumbnail.value = "";
 });
-const { useFileUrl } = useNodeFiles();
-const previewUrl = useFileUrl(media, error => {
-  previewError.value = error instanceof Error ? error.message : "读取引用文件失败";
+watch(mediaSrc, () => {
+  duration.value = "";
+  videoThumbnail.value = "";
 });
-
-watch([previewUrl, previewError, videoThumbnail], ([url, error, thumbnail]) => {
-  emit("preview", error ? "" : props.item.dataType === "VIDEO" ? thumbnail : url);
+watch([mediaSrc, previewErrorText, preparingPreview, videoThumbnail], ([url, error, preparing, thumbnail]) => {
+  emit("preview", error || preparing ? "" : props.item.dataType === "VIDEO" ? thumbnail : url);
 }, { immediate: true });
 
-function mediaError() {
-  previewError.value = props.item.dataType === "VIDEO" ? "无法预览该视频" : "无法预览该图片";
+function previewFailed(event: Event) {
+  videoThumbnail.value = "";
+  handleError(event);
 }
 
 function readVideoPreview(event: Event) {
   const video = event.currentTarget as HTMLVideoElement;
-  if (video.currentSrc !== previewUrl.value || !video.videoWidth || !video.videoHeight) return;
+  if (!handleLoaded(event) || video.currentSrc !== new URL(mediaSrc.value, document.baseURI).href || !video.videoWidth || !video.videoHeight) return;
   const canvas = document.createElement("canvas");
   const scale = 96 / Math.max(video.videoWidth, video.videoHeight);
   canvas.width = Math.max(1, Math.round(video.videoWidth * scale));

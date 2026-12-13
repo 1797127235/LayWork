@@ -117,6 +117,7 @@
         "@toonflow/ext-scaffold": "workspace:*",
         "@toonflow/i18n": "workspace:*",
         "@toonflow/model-icons": "workspace:*",
+        "@toonflow/node-shared": "workspace:*",
         "@toonflow/node-text": "workspace:*",
         "@toonflow/node-video": "workspace:*",
         "@toonflow/nodes-scaffold": "workspace:*",
@@ -200,6 +201,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@toonflow/ext-scaffold": "workspace:*",
+        "@toonflow/node-shared": "workspace:*",
       },
       "devDependencies": {
         "typescript": "~6.0.3",

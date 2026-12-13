@@ -23,7 +23,7 @@ type MediaTaskRecord = {
   result?: ApiResponse<GeneratedMedia[]>;
 };
 
-type MediaTask = { record: MediaTaskRecord; controller: AbortController };
+type MediaTask = { record: MediaTaskRecord; controller: AbortController; write?: Promise<void> };
 
 const taskStates = new Set<MediaTaskState>(["created", "submitted", "succeeded", "failed", "cancelled", "interrupted"]);
 const terminalStates = new Set<MediaTaskState>(["succeeded", "failed", "cancelled", "interrupted"]);
@@ -64,12 +64,15 @@ function serialize<T>(taskId: string, fn: () => Promise<T>): Promise<T> {
 }
 
 // 单写者终态守卫：内存任务统一在此落定，终态永不被覆盖。
-function settle(task: MediaTask, state: "succeeded" | "failed" | "cancelled" | "interrupted", result: ApiResponse<GeneratedMedia[]>) {
+function settle(task: MediaTask, state: "succeeded" | "failed" | "cancelled" | "interrupted", result: ApiResponse<GeneratedMedia[]>): boolean {
   // interrupted 允许被续跑结果覆盖，其余终态不可改写。
-  if (terminalStates.has(task.record.state) && task.record.state !== "interrupted") return;
+  if (terminalStates.has(task.record.state) && task.record.state !== "interrupted") return false;
   Object.assign(task.record, { state, result, settledAt: Date.now() });
-  // 落盘失败仅降级为「重启后按中断处理」，不影响本进程返回结果。
-  void persist(task.record).catch(cause => console.error("媒体任务落盘失败", task.record.taskId, cause));
+  // 落盘失败仅降级为「重启后按中断处理」，不影响本进程返回结果；写入按 taskId 串行，保证 cancel/resume 的写顺序。
+  const write = serialize(task.record.taskId, () => persist(task.record));
+  task.write = write;
+  void write.catch(cause => console.error("媒体任务落盘失败", task.record.taskId, cause));
+  return true;
 }
 
 // 仅存于磁盘的记录（重启后）标记终态：写前重读最新状态，终态不覆盖。
@@ -84,10 +87,32 @@ async function settleDisk(cwd: string, taskId: string, state: "failed" | "cancel
   });
 }
 
-function stop(task: MediaTask, message: string) {
-  if (terminalStates.has(task.record.state)) return;
+// 取消仅存于磁盘的记录：interrupted 虽已终态，但用户仍可显式取消；succeeded/failed/cancelled 幂等。
+async function cancelDisk(cwd: string, taskId: string): Promise<"done" | "live" | "missing"> {
+  return serialize(taskId, async () => {
+    const live = tasks.get(taskId);
+    if (live && live.record.cwd === cwd) return "live";
+    const record = await readRecord(cwd, taskId);
+    if (!record || record.cwd !== cwd) return "missing";
+    if (record.state === "succeeded" || record.state === "failed" || record.state === "cancelled") return "done";
+    Object.assign(record, { state: "cancelled", result: error<GeneratedMedia[]>("生成已取消", null, 499), settledAt: Date.now() });
+    await persist(record);
+    return "done";
+  });
+}
+
+async function stop(task: MediaTask, message: string): Promise<boolean> {
+  if (terminalStates.has(task.record.state) && task.record.state !== "interrupted") return true;
   task.controller.abort(new Error(message));
-  settle(task, "cancelled", error<GeneratedMedia[]>(message, null, 499));
+  if (!settle(task, "cancelled", error<GeneratedMedia[]>(message, null, 499))) return true;
+  const write = task.write;
+  if (!write) return true;
+  try {
+    await write;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function cleanup() {
@@ -119,9 +144,12 @@ function triggerResume(record: MediaTaskRecord) {
       try {
         const files = await resumeMedia({ ...latest, remoteTaskId }, signal);
         if (files === null) {
-          // 供应商不支持续跑：移出内存并标中断。
-          tasks.delete(record.taskId);
-          await settleDisk(record.cwd, record.taskId, "interrupted", error<GeneratedMedia[]>("任务已中断（可能已提交）", null, 499));
+          // 供应商不支持续跑：仅在任务仍可中断时移出内存并标中断；已取消/已成功的任务保留现状。
+          if (task.record.state === "submitted" || task.record.state === "interrupted") {
+            // 先落盘再移出内存：否则 status 可能读到旧 submitted 记录并再次触发续跑。
+            await settleDisk(record.cwd, record.taskId, "interrupted", error<GeneratedMedia[]>("任务已中断（可能已提交）", null, 499));
+            if (tasks.get(record.taskId) === task) tasks.delete(record.taskId);
+          }
         } else {
           settle(task, "succeeded", success(files));
         }
@@ -195,19 +223,32 @@ export async function start(cwd: string, taskId: string, mediaType: "image" | "v
   });
   void generateMedia(cwd, mediaType, request, task.controller.signal, {
     onSubmitted: async remoteTaskId => {
-      if (task.record.state !== "created") return;
-      task.record.state = "submitted";
-      task.record.remoteTaskId = remoteTaskId;
-      // 落盘失败仅降级为「重启后按中断处理」，不中止已提交、已计费的远程任务。
-      await persist(task.record).catch(cause => console.error("媒体任务落盘失败", task.record.taskId, cause));
+      // 与 cancel/终态写共用同一把 taskId 锁，避免 submitted 的落盘晚于 cancelled。
+      await serialize(taskId, async () => {
+        if (task.record.state !== "created") return;
+        task.record.state = "submitted";
+        task.record.remoteTaskId = remoteTaskId;
+        // 落盘失败仅降级为「重启后按中断处理」，不中止已提交、已计费的远程任务。
+        await persist(task.record).catch(cause => console.error("媒体任务落盘失败", task.record.taskId, cause));
+      });
     },
   }).then(
     files => settle(task, "succeeded", success(files)),
     cause => {
       // 已拿到供应商任务号：结果未知，标中断并移出内存，重开节点凭号续跑；没有任务号才确认失败。
       if (task.record.remoteTaskId) {
-        settle(task, "interrupted", error<GeneratedMedia[]>("任务已中断（可能已提交）", null, 499));
-        tasks.delete(taskId);
+        // 只有确实落定为中断才移出内存；已取消/已成功的不删除，否则 status 会从旧盘面重建并复活。
+        if (settle(task, "interrupted", error<GeneratedMedia[]>("任务已中断（可能已提交）", null, 499))) {
+          // 落盘完成后再移出内存：避免 status 读到旧 submitted 记录而重复触发续跑。
+          const write = task.write;
+          if (write) {
+            void write.finally(() => {
+              if (tasks.get(taskId) === task) tasks.delete(taskId);
+            }).catch(() => {});
+          } else if (tasks.get(taskId) === task) {
+            tasks.delete(taskId);
+          }
+        }
         return;
       }
       settle(task, "failed", { ...errorFromCause(cause), data: null });
@@ -225,8 +266,8 @@ export async function status(cwd: string, taskIds: string[]) {
     // 读盘期间任务可能已被 start/续跑认领，复查内存避免把运行中任务误标中断。
     const live = tasks.get(taskId);
     if (live && live.record.cwd === cwd) return { taskId, ...(live.record.result ? { result: live.record.result } : {}) };
-    // 有任务号说明已提交：无论记录是运行中还是已标中断，都凭号接回，不重复提交。
-    if (resumableStates.has(record.state) && record.remoteTaskId) {
+    // 只有 submitted 触发一次恢复轮询；interrupted 是已中断终态，等用户决定，不能在每次 status 重试。
+    if (record.state === "submitted" && record.remoteTaskId) {
       if (record.deadline <= Date.now()) {
         const result = error<GeneratedMedia[]>("生成超时", null, 500);
         await settleDisk(cwd, taskId, "failed", result).catch(() => {});
@@ -240,15 +281,29 @@ export async function status(cwd: string, taskIds: string[]) {
       await settleDisk(cwd, taskId, "interrupted", result).catch(() => {});
       return { taskId, result };
     }
-    return { taskId, result: record.result ?? error<GeneratedMedia[]>("任务记录损坏", null, 500) };
+    return {
+      taskId,
+      result: record.result ?? (record.state === "interrupted"
+        ? error<GeneratedMedia[]>("任务已中断（可能已提交）", null, 499)
+        : error<GeneratedMedia[]>("任务记录损坏", null, 500)),
+    };
   }));
 }
 
 export async function cancel(cwd: string, taskIds: string[]) {
   for (const taskId of taskIds) {
     const task = tasks.get(taskId);
-    if (task && task.record.cwd === cwd) { stop(task, "生成已取消"); continue; }
-    await settleDisk(cwd, taskId, "cancelled", error<GeneratedMedia[]>("生成已取消", null, 499));
+    if (task && task.record.cwd === cwd) {
+      if (!(await stop(task, "生成已取消"))) throw Object.assign(new Error("取消失败：任务状态未落盘"), { status: 500 });
+      continue;
+    }
+    const outcome = await cancelDisk(cwd, taskId);
+    if (outcome === "live") {
+      const live = tasks.get(taskId);
+      if (live && live.record.cwd === cwd && !(await stop(live, "生成已取消"))) {
+        throw Object.assign(new Error("取消失败：任务状态未落盘"), { status: 500 });
+      }
+    }
   }
 }
 

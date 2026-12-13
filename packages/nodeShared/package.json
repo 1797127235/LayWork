@@ -13,7 +13,8 @@
     "./useNodeGeneration": "./src/useNodeGeneration.ts",
     "./useAudioTranscription": "./src/useAudioTranscription.ts",
     "./groupNodeModels": "./src/groupNodeModels.ts",
-    "./modelLabel": "./src/components/modelLabel.vue"
+    "./modelLabel": "./src/components/modelLabel.vue",
+    "./mediaPreview": "./src/mediaPreview.ts"
   },
   "scripts": {
     "typecheck": "vue-tsc --noEmit"

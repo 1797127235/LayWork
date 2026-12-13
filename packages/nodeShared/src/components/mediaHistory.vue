@@ -20,10 +20,10 @@
               <span v-if="item.url === current?.url.replaceAll('\\', '/')" class="currentLabel">当前结果</span>
             </button>
           </div>
-          <div class="historyPreview" v-loading="!!selected && !previewReady && !previewError">
-            <el-alert v-if="previewError" :title="previewError" type="error" :closable="false" />
-            <img v-else-if="previewUrl && mediaType === 'image'" :src="previewUrl" alt="历史图片预览" @load="previewReady = true" @error="previewError = '无法预览该图片'" />
-            <video v-else-if="previewUrl" :src="previewUrl" controls playsinline preload="auto" aria-label="历史视频预览" @loadeddata="previewReady = true" @error="previewError = '无法预览该视频'" />
+          <div class="historyPreview" v-loading="!!selected && !previewReady && !previewStatus">
+            <el-alert v-if="previewStatus" :title="previewStatus" type="error" :closable="false" />
+            <img v-else-if="mediaSrc && mediaType === 'image'" :src="mediaSrc" alt="历史图片预览" @load="readPreview" @error="previewFailed" />
+            <video v-else-if="mediaSrc" :src="mediaSrc" controls playsinline preload="auto" aria-label="历史视频预览" @loadeddata="readPreview" @error="previewFailed" />
           </div>
         </div>
         <el-pagination v-model:currentPage="page" :pageSize="pageSize" :total="items.length" layout="prev, pager, next" hideOnSinglePage />
@@ -31,7 +31,7 @@
     </div>
     <template #footer>
       <el-button @click="visible = false">关闭</el-button>
-      <el-button type="primary" :disabled="disabled || loading || !selected || !previewUrl || !previewReady || !!previewError" @click="selectOutput">设为当前结果</el-button>
+      <el-button type="primary" :disabled="disabled || loading || !selected || !previewUrl || !previewReady || !!previewStatus" @click="selectOutput">设为当前结果</el-button>
     </template>
   </el-dialog>
 </template>
@@ -43,6 +43,7 @@ import { ElAlert, ElButton, ElDialog, ElEmpty, ElLoading, ElPagination } from "e
 import { IconHistory } from "@tabler/icons-vue";
 import { useNodeFiles } from "@toonflow/nodes-scaffold/workspaceFiles";
 import type { NodeMediaValue } from "@toonflow/nodes-scaffold/values";
+import { useMediaPreview } from "../mediaPreview";
 
 const props = defineProps<{ mediaType: "image" | "video"; current?: NodeMediaValue; disabled?: boolean }>();
 const emit = defineEmits<{ select: [value: NodeMediaValue] }>();
@@ -68,7 +69,19 @@ const previewFile = computed(() => visible.value ? selected.value : undefined);
 watch(previewFile, () => { previewError.value = ""; }, { flush: "sync" });
 // 目录列表仅保存路径，每页显示 20 条，只读取选中文件；海量目录需服务端分页时再扩展 list。
 const previewUrl = files.useFileUrl(previewFile, () => { previewError.value = "历史文件读取失败，文件可能已被移动或删除"; });
-watch([previewFile, previewUrl], () => { previewReady.value = false; }, { flush: "sync" });
+const mediaPreview = useMediaPreview(previewUrl, () => props.mediaType);
+const { src: mediaSrc, error: previewMediaError, handleError, handleLoaded } = mediaPreview;
+const previewStatus = computed(() => previewError.value || previewMediaError.value);
+watch([previewFile, mediaSrc], () => { previewReady.value = false; }, { flush: "sync" });
+
+function readPreview(event: Event) {
+  previewReady.value = handleLoaded(event);
+}
+
+function previewFailed(event: Event) {
+  previewReady.value = false;
+  handleError(event);
+}
 
 watch(() => props.disabled, disabled => { if (disabled) visible.value = false; });
 watch(visible, async (open, _previous, onCleanup) => {
@@ -111,7 +124,7 @@ watch(visible, async (open, _previous, onCleanup) => {
 });
 
 function selectOutput() {
-  if (props.disabled || loading.value || !selected.value || !previewUrl.value || !previewReady.value || previewError.value) return;
+  if (props.disabled || loading.value || !selected.value || !previewUrl.value || !previewReady.value || previewStatus.value) return;
   emit("select", { ...selected.value });
   visible.value = false;
 }

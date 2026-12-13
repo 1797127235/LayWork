@@ -13,7 +13,8 @@
     :style="{ maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(94vh - 12px)', overflow: 'auto' }">
     <div class="videoActionPanel nodrag nopan nowheel" @pointerdown.stop @mousedown.stop @dblclick.stop @keydown.stop>
       <template v-if="action === 'trim'">
-        <video ref="preview" class="clipPreview" :src="src" controls playsinline preload="metadata" aria-label="截取片段预览" @loadedmetadata="readDuration" @timeupdate="readTime" @play="playSelection" @error="duration = 0" />
+        <video ref="preview" class="clipPreview" :src="playbackSrc" controls playsinline preload="metadata" aria-label="截取片段预览" @loadedmetadata="readDuration" @timeupdate="readTime" @play="playSelection" @error="mediaError" />
+        <p v-if="preparingPreview || previewError" class="previewStatus" role="status" aria-live="polite">{{ previewError || '正在生成兼容预览…' }}</p>
         <div class="clipTimeline" :class="{ unavailable: processing || !duration }">
           <div class="timelineHeader">
             <span>拖动左右边界，选择保留的片段</span>
@@ -82,6 +83,7 @@ import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useNode, useVueFlow, type Node } from "@vue-flow/core";
 import { ElButton, ElDialog, ElMessage, ElProgress } from "element-plus";
 import { useNodeFiles, useNodeFfmpeg, useNodeEvent, type WorkspaceFiles, type NodeMediaValue } from "@toonflow/nodes-scaffold/runtime";
+import { useMediaPreview } from "@toonflow/node-shared/mediaPreview";
 import { showNodeError } from "@toonflow/node-shared/showNodeError";
 import { processVideo } from "../videoProcessing";
 
@@ -96,6 +98,8 @@ const batchHistory = inject<(action: () => Promise<void>) => Promise<void>>("bat
 const actionLabels = { extractAudio: "提取音轨", separate: "分离音视频", trim: "截取片段" };
 const action = ref<keyof typeof actionLabels>("trim");
 const visible = ref(false);
+const mediaPreview = useMediaPreview(() => visible.value && action.value === "trim" ? props.src : "", "video");
+const { src: playbackSrc, preparing: preparingPreview, error: previewError, handleError, handleLoaded } = mediaPreview;
 const processing = ref(false);
 const creatingAnalysis = ref(false);
 const cancelling = ref(false);
@@ -206,10 +210,17 @@ async function createFrameAnalysis() {
 defineExpose({ open, processing, createFrameAnalysis, creatingAnalysis });
 
 function readDuration(event: Event) {
+  if (!handleLoaded(event)) return;
+  const firstLoad = !duration.value;
   const value = (event.currentTarget as HTMLVideoElement).duration;
   duration.value = Number.isFinite(value) && value > 0 ? value : 0;
-  end.value = clipLimit.value;
+  if (firstLoad) end.value = clipLimit.value;
   if (duration.value) loadThumbnails();
+}
+
+function mediaError(event: Event) {
+  duration.value = 0;
+  handleError(event);
 }
 
 function formatTime(value: number) {
@@ -229,6 +240,7 @@ function stopThumbnails() {
 function loadThumbnails() {
   stopThumbnails();
   frames.value = [];
+  if (!playbackSrc.value) return;
   const source = thumbnailVideo = document.createElement("video");
   const canvas = document.createElement("canvas");
   canvas.width = 160;
@@ -257,7 +269,7 @@ function loadThumbnails() {
   source.onerror = stopThumbnails;
   source.muted = true;
   source.preload = "auto";
-  source.src = props.src;
+  source.src = playbackSrc.value;
   thumbnailTimer = window.setTimeout(stopThumbnails, 15000);
   source.load();
 }
@@ -419,6 +431,7 @@ async function process() {
 <style scoped lang="scss">
 .videoActionPanel {
   .clipPreview { display: block; width: 100%; height: min(30vh, 300px); background: #0c0e13; border-radius: 12px; object-fit: contain; }
+  .previewStatus { margin: 8px 0 0; color: var(--el-text-color-secondary); font-size: 12px; text-align: center; }
   .clipTimeline {
     margin-top: 20px;
     padding: 16px 18px 12px;

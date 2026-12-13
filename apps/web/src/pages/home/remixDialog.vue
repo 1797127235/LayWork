@@ -3,7 +3,7 @@
     <p class="templateDescription">{{ template.description }}</p>
     <div class="remixContent">
       <div class="effectPreview">
-        <video v-if="previewVideo" :src="previewVideo" :poster="coverUrl" controls playsinline loop preload="metadata" aria-label="工作流效果预览" />
+        <remixVideoPreview v-if="previewVideo" :src="previewVideo" :poster="coverUrl" controls loop label="工作流效果预览" />
         <img v-else :src="coverUrl" :alt="`${template.title}效果预览`" />
       </div>
       <form id="remixForm" class="remixForm" @submit.prevent="startCreation">
@@ -22,7 +22,7 @@
             <label class="referenceLabel" :for="`remixFile${field.id}`">{{ field.label }}<span>{{ field.type === 'video' ? '可使用模板参考' : '必填' }}</span></label>
             <label class="uploadArea" :class="{ hasMaterial: materials[field.id] }" :for="`remixFile${field.id}`">
               <img v-if="materials[field.id]?.url && field.type === 'image'" :src="materials[field.id]!.url" alt="" />
-              <video v-else-if="field.type === 'video' && (materials[field.id]?.url || field.exampleUrl)" :src="materials[field.id]?.url || field.exampleUrl" muted playsinline preload="metadata" />
+              <remixVideoPreview v-else-if="field.type === 'video' && (materials[field.id]?.url || field.exampleUrl)" :src="materials[field.id]?.url || field.exampleUrl" muted label="参考视频预览" />
               <template v-else><icon-photo-plus :size="24" aria-hidden="true" /><span>选择{{ field.type === 'video' ? '视频' : '图片' }}</span></template>
               <input :id="`remixFile${field.id}`" class="fileInput" type="file" :accept="field.type === 'video' ? 'video/*' : 'image/*'" :disabled="submitting" :required="field.type !== 'video' && !materials[field.id]" @change="selectMaterial(field.id, field.type, $event)" />
             </label>
@@ -55,6 +55,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
 import { buildRemixPrompt, remixAssetUrl, remixTextFields, type RemixRequest, type RemixTemplate } from "./remixTemplates";
+import remixVideoPreview from "./remixVideoPreview.vue";
 import type { AgentAttachment } from "@/components/agent/types";
 
 const props = defineProps<{ template: RemixTemplate; busy?: boolean }>();

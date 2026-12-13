@@ -67,25 +67,28 @@
         <el-button text :icon="IconX" aria-label="关闭音频预览" @click="previewAsset = undefined" />
       </div>
       <el-alert v-if="previewError" :title="previewError" type="error" :closable="false" showIcon />
-      <audio v-else :key="previewAsset.url" :src="previewAsset.url" :aria-label="previewAsset.name" controls preload="metadata" @error="previewError = '音频无法播放，文件可能已损坏或当前浏览器不支持其编码。'" />
+      <audio v-else :key="previewAsset.url" :src="mediaSrc" :aria-label="previewAsset.name" controls preload="auto" @loadeddata="handleLoaded" @error="handleError" />
+      <p v-if="preparing" role="status">正在生成兼容预览…</p>
     </div>
   </el-card>
 
   <assetMenu v-if="visible" ref="assetMenuRef" :entries="menuEntries" @changed="refreshAssets" />
 
-  <el-image-viewer v-if="previewAsset?.kind === 'image'" :urlList="[previewAsset.url]" teleported @close="previewAsset = undefined" />
+  <el-image-viewer v-if="previewAsset?.kind === 'image'" :urlList="[mediaSrc]" teleported @error="handleError" @close="previewAsset = undefined" />
 
   <el-dialog :modelValue="previewAsset?.kind === 'video'" :title="previewAsset?.name" width="min(800px, calc(100vw - 32px))" alignCenter appendToBody destroyOnClose @update:modelValue="previewAsset = undefined">
     <div v-if="previewAsset?.kind === 'video'" class="assetPreview">
       <el-alert v-if="previewError" :title="previewError" type="error" :closable="false" showIcon />
-      <video v-else :key="previewAsset.url" class="previewVideo" :src="previewAsset.url" :aria-label="previewAsset.name" controls playsinline preload="metadata" @error="previewError = '视频无法播放，文件可能已损坏或当前浏览器不支持其编码。'" />
+      <video v-else :key="previewAsset.url" class="previewVideo" :src="mediaSrc" :aria-label="previewAsset.name" controls playsinline preload="auto" @loadeddata="handleLoaded" @error="handleError" />
+      <p v-if="preparing" role="status">正在生成兼容预览…</p>
     </div>
   </el-dialog>
 
   <el-dialog v-if="expanded" :modelValue="previewAsset?.kind === 'audio'" :title="previewAsset?.name" width="min(560px, calc(100vw - 32px))" alignCenter appendToBody destroyOnClose @update:modelValue="previewAsset = undefined">
     <div v-if="previewAsset?.kind === 'audio'" class="assetPreview">
       <el-alert v-if="previewError" :title="previewError" type="error" :closable="false" showIcon />
-      <audio v-else :key="previewAsset.url" class="previewAudio" :src="previewAsset.url" :aria-label="previewAsset.name" controls preload="metadata" @error="previewError = '音频无法播放，文件可能已损坏或当前浏览器不支持其编码。'" />
+      <audio v-else :key="previewAsset.url" class="previewAudio" :src="mediaSrc" :aria-label="previewAsset.name" controls preload="auto" @loadeddata="handleLoaded" @error="handleError" />
+      <p v-if="preparing" role="status">正在生成兼容预览…</p>
     </div>
   </el-dialog>
 
@@ -135,6 +138,7 @@ import { mentionAssetType } from "@toonflow/server/agent/mentionSources";
 import mentionThumbnail from "@/components/agent/mentionThumbnail.vue";
 import { startAssetDrag } from "../canvasDrop";
 import useWorkspaceFiles from "@/lib/workspaceFiles";
+import { useMediaPreview } from "@toonflow/node-shared/mediaPreview";
 import assetMenu from "./assetMenu.vue";
 import assetBrowser from "./assetBrowser.vue";
 
@@ -173,7 +177,7 @@ const newFolderName = ref("");
 const folderSaving = ref(false);
 const assetMenuRef = ref<InstanceType<typeof assetMenu>>();
 const previewAsset = ref<{ name: string; url: string; kind: "image" | "audio" | "video" }>();
-const previewError = ref("");
+const { src: mediaSrc, preparing, error: previewError, handleError, handleLoaded } = useMediaPreview(() => previewAsset.value?.url, () => previewAsset.value?.kind ?? "image");
 const treeProps = { label: "name", isLeaf: (data: TreeNodeData) => (data as AssetEntry).type !== "directory" };
 const layerCache = new Map<string, AssetEntry[]>();
 const layerRequests = new Map<string, Promise<AssetEntry[]>>();
@@ -249,7 +253,6 @@ function localPath(path: string) {
 function openPreview(entry: AssetEntry) {
   const kind = mediaKind(entry);
   if (!kind) return;
-  previewError.value = "";
   previewAsset.value = { name: entry.name, url: assetUrl(entry.path), kind };
 }
 
