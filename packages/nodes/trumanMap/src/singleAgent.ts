@@ -22,7 +22,8 @@ export type CreationProgress =
 type InstalledTool = { name: string; enabled: boolean; loadError?: string };
 // 宿主画布 Agent 会载入所有启用的工具插件；内置 Agent 也接上同一批。画布、浏览器要宿主的画布桥和浏览器面板，
 // 插件开发是给开发者的；TrumanMap 自己的建模服务按名字单独接。
-const hostToolExcluded = new Set(["trumanMap", "canvas", "browser", "pluginDeveloper"]);
+const hostToolExcluded = new Set(["canvas", "browser", "pluginDeveloper"]);
+export const kilnTools = { plugin: "trumanMap", names: ["kilnPrepare", "kilnTool", "kilnExport"] };
 let hostToolCache: { at: number; names: Promise<string[]> } | undefined;
 /** 宿主已启用、能在临时对话里用的工具插件名（askUser、workspace、webSearch、skillOperator……），一分钟内复用。 */
 export function readHostToolNames(signal: AbortSignal): Promise<string[]> {
@@ -110,7 +111,7 @@ function requestError(path: string, status: number, value: unknown) {
   }).slice(0, 6).join("；").slice(0, 1500) : "";
   const stage = { create: "创建创作会话", run: "运行创作 Agent", toolResult: "提交世界工具结果", control: "关闭创作会话", answer: "提交回答", "/api/tools/get": "读取配套服务", "/api/tools/install": "注册节点配套服务", "/api/nodes/files": "读取已安装节点" }[path] ?? "Agent 请求";
   const message = typeof result?.message === "string" && result.message ? result.message : "请求失败";
-  return Object.assign(new Error(`${stage}失败（HTTP ${status}）：${message}${details ? `\n${details}` : ""}`), { path, status, rawMessage: message });
+  return Object.assign(new Error(`${stage}失败（HTTP ${status}）：${message}${details ? `\n${details}` : ""}`), { path, status });
 }
 
 async function post<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
@@ -143,7 +144,7 @@ export async function runHolodeckAgent(input: {
   /** 用户这句话本身（不含历史和附加说明）：换新对话交接时用，省得把整段历史再塞一遍。 */
   request?: string;
   images?: CreationImage[];
-  systemPrompt: string;
+  systemPrompt: (kiln: boolean) => string;
   tools: NodeAiTool[];
   lifeGroupId?: string;
   performanceOnly?: boolean;
@@ -264,27 +265,29 @@ export async function runHolodeckAgent(input: {
   try {
     updateStatus("连接创作服务");
     // ACT: 创建请求最多等待20秒并取回会话ID，再检查取消，避免已创建会话因客户端中途取消而失去关闭句柄。
-    let hostTools = [...new Set(input.hostTools ?? [])];
-    const createSession = () => post<{ sessionId: string }>("create", {
-      directory: input.directory, systemPrompt: input.systemPrompt + (images.length ? "\n本轮包含用户参考图片。若启动接口不支持直接附图，会在首次成功的 worldRead 工具结果中提供真实图片及编号；先读取图片再处理用户要求。历史与当前图片的归属以用户提示中的编号和名称为准，不将参考图当成生成结果或场景观察截图。" : ""),
-      tools: [...hostTools, ...(lifeOnly ? [] : [{ plugin: "trumanMap", names: ["kilnPrepare", "kilnTool", "kilnExport"] }]), ...input.tools.map(({ name, description, parameters }) => ({ name, description, parameters, executionMode: "sequential" }))],
-    }, AbortSignal.timeout(20000));
-    const missingNodeService = (error: unknown) => error instanceof Error && "path" in error && error.path === "create" && "status" in error && error.status === 400 && "rawMessage" in error && error.rawMessage === "工具插件 trumanMap 未安装或未启用";
-    // 宿主工具插件没接上（刚被停用、载入失败、和场景工具重名）：去掉它们重建，场景工具照常用，不让整轮失败。
+    const hostTools = new Set(input.hostTools);
+    if (lifeOnly) hostTools.delete(kilnTools.plugin);
+    const createSession = () => {
+      const kiln = hostTools.has(kilnTools.plugin);
+      const plugins = [...hostTools].map(name => name === kilnTools.plugin ? kilnTools : name);
+      const sceneTools = input.tools.filter(tool => kiln || tool.name !== "worldImportAsset");
+      return post<{ sessionId: string }>("create", {
+        directory: input.directory, systemPrompt: input.systemPrompt(kiln) + (images.length ? "\n本轮包含用户参考图片。若启动接口不支持直接附图，会在首次成功的 worldRead 工具结果中提供真实图片及编号；先读取图片再处理用户要求。历史与当前图片的归属以用户提示中的编号和名称为准，不将参考图当成生成结果或场景观察截图。" : ""),
+        tools: [...plugins, ...sceneTools.map(({ name, description, parameters }) => ({ name, description, parameters, executionMode: "sequential" }))],
+      }, AbortSignal.timeout(20000));
+    };
+    // 插件可能在缓存期间被停用。宿主拒绝时清空所有插件（含可选建模服务），只用场景工具重试一次。
     const openSession = async () => {
       try { return await createSession(); }
       catch (error) {
-        if (!hostTools.length || signal.aborted || missingNodeService(error)) throw error;
-        updateStatus(`宿主工具没有接上，本轮只用场景工具：${error instanceof Error ? error.message.slice(0, 300) : "创建会话失败"}`, true);
-        hostTools = [];
-        return await createSession();
+        if (!hostTools.size || signal.aborted || !(error instanceof Error && "status" in error && error.status === 400)) throw error;
+        hostToolCache = undefined;
+        hostTools.clear();
+        updateStatus(`宿主工具没有接上，本轮只用场景工具：${error.message.slice(0, 300)}`, true);
+        return createSession();
       }
     };
-    // 建模工具随宿主内置安装；被卸载或停用时提示到插件市场处理，不再由节点自行安装。
-    const session = await openSession().catch((error: unknown) => {
-      if (missingNodeService(error)) throw new Error("建模工具“白模预演TrumanMap”未安装或已停用，请在“设置 → 插件市场”中启用后重试");
-      throw error;
-    });
+    const session = await openSession();
     if (!session.sessionId || typeof session.sessionId !== "string") throw new Error("宿主未返回有效的 Agent 会话");
     sessionId = session.sessionId;
     signal.throwIfAborted();
@@ -521,7 +524,7 @@ export async function runHolodeckAgent(input: {
         // 旧对话不再用：关掉它（不等），新对话用同样的系统提示和工具。
         const previous = sessionId;
         void post("control", { sessionId: previous, action: "close" }, AbortSignal.timeout(15000)).catch(() => {});
-        const next = await createSession();
+        const next = await openSession();
         if (!next.sessionId || typeof next.sessionId !== "string") throw new Error("宿主未返回有效的 Agent 会话");
         sessionId = next.sessionId;
         signal.throwIfAborted();

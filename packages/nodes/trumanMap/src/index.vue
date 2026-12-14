@@ -28,7 +28,7 @@ import { sceneToolNames, snapshotSceneAnchor } from "./aiScene";
 import { parseSceneDocument } from "./sceneValidation";
 import { createHolodeckDraft, createHolodeckPrompt, holodeckSchemas } from "./holodeckAgent";
 import { isStageOnlyRequest, needsAdvancedStage } from "./stageRouting";
-import { readHostToolNames, runHolodeckAgent, type ThinkingLevel } from "./singleAgent";
+import { kilnTools, readHostToolNames, runHolodeckAgent, type ThinkingLevel } from "./singleAgent";
 import { hostAgentContext, hostReplyStyle, listHostSkills, skillInstruction } from "./agentHost";
 import { createSceneObserver } from "./sceneObservation";
 import { renderModel } from "./modelGeometry";
@@ -564,7 +564,7 @@ ${upstreamText.value}` : ""}`;
     ]);
     const hostTools = fast ? hostToolNames.filter(name => name === "askUser") : hostToolNames;
     const skillNote = input.skill ? await skillInstruction(input.skill, hostTools.includes("skillOperator"), signal) : "";
-    const systemPrompt = [createHolodeckPrompt("scene", input.lifeGroupId, lifeOnly, { fast, briefAttached: lifeOnly }), fast ? "" : hostReplyStyle, hostContext].filter(Boolean).join("\n\n");
+    const systemPrompt = (kiln: boolean) => [createHolodeckPrompt("scene", input.lifeGroupId, lifeOnly, { fast, briefAttached: lifeOnly, kiln }), fast ? "" : hostReplyStyle, hostContext].filter(Boolean).join("\n\n");
     const result = await runHolodeckAgent({
       directory: context.directory, providerId: selectedModel.providerId, modelId: selectedModel.modelId, thinkingLevel, reasoningLevels,
       prompt: (skillNote ? `${skillNote}\n\n` : "") + prompt + brief, request: said, images,
@@ -628,7 +628,7 @@ async function runPublic<T>(operation: (signal: AbortSignal) => Promise<T>, sign
   finally { publicBusy = false; }
 }
 nodeTools.register({
-  name: "worldBegin", description: "从当前已接受场景创建Holodeck私有草稿，返回完整协议、世界工具参数及Kiln服务端工具入口。不会修改场景；重新调用会放弃上个未采用草稿。必须先worldRead读取状态。",
+  name: "worldBegin", description: "从当前已接受场景创建Holodeck私有草稿，返回完整协议、世界工具参数及可用的服务端工具入口。不会修改场景；重新调用会放弃上个未采用草稿。必须先worldRead读取状态。",
   parameters: z.strictObject({ anchor: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("point"), position: z.strictObject({ x: z.number().finite().min(-10000).max(10000), y: z.number().finite().min(-10000).max(10000), z: z.number().finite().min(-10000).max(10000) }) }),
     z.strictObject({ kind: z.literal("object"), objectId: z.string().min(1).max(160), position: z.strictObject({ x: z.number().finite().min(-10000).max(10000), y: z.number().finite().min(-10000).max(10000), z: z.number().finite().min(-10000).max(10000) }) }),
@@ -637,10 +637,12 @@ nodeTools.register({
     return runPublic(async signal => {
       clearPublicDraft();
       const anchor = snapshotSceneAnchor(args.anchor, currentScene());
-      const current = await getPublicDraft(signal, anchor);
-      return { baseRevision: current.draft.baseRevision, directory: current.context.directory, catalogWarning: current.catalogWarning, protocol: createHolodeckPrompt("scene"),
-        serverTools: { plugin: "trumanMap", names: ["kilnPrepare", "kilnTool", "kilnExport"] },
-        worldTools: current.draft.tools.map(({ name, description, parameters }) => ({ name, description, parameters })),
+      const [current, hostTools] = await Promise.all([getPublicDraft(signal, anchor), readHostToolNames(signal).catch(() => [] as string[])]);
+      signal.throwIfAborted();
+      const kiln = hostTools.includes(kilnTools.plugin);
+      return { baseRevision: current.draft.baseRevision, directory: current.context.directory, catalogWarning: current.catalogWarning, protocol: createHolodeckPrompt("scene", undefined, false, { kiln }),
+        ...(kiln ? { serverTools: kilnTools } : {}),
+        worldTools: current.draft.tools.filter(tool => kiln || tool.name !== "worldImportAsset").map(({ name, description, parameters }) => ({ name, description, parameters })),
         next: "通过nodeTools调用worldRead；局部操作通过worldTool按worldTools中的精确schema执行。最终worldPropose→worldObserve→读取返回观察图片→worldCheck→worldApply。只排表演和镜头时stageRead→stageAct/stageShots→worldApply即可。界面上的操作（截图、播放、导出分镜/预演视频/镜头表、撤销、交给内置Agent）用editor*函数。不要直接写画布JSON。" };
     }, signal);
   },
