@@ -514,7 +514,7 @@ async function runImage(context: ProviderContext, request: ImageRequest): Promis
 
 // ─────────────────────────────── 1b. GPT Image ───────────────────────────────
 // 上游对 1K/2K/4K 档位字符串的支持不一致（sunburst 会忽略、flare 只认字符串），
-// 统一换算成显式 WxH 最稳。4K 上限按模型实测：flare 直接 400，gpt-image-2 会被钳到 2880。
+// 统一换算成显式 WxH 最稳。4K 上限按模型实测：2.5-flare 直接 400，gpt-image-2 会被钳到 2880，2.6-flare 接受但实际输出 2508。
 
 const GPT_IMAGE_SIDE: Record<string, number> = { "1k": 1024, "2k": 2048, "4k": 4096 };
 
@@ -832,6 +832,9 @@ const sharedRates: Record<string, C2aRate> = {
   "gpt-image-2.5": { rates: { "1k": 0.12, "2k": 0.12, "4k": 0.12 }, fallback: 0.12, unit: "张" },
   "gpt-image-2.5-flare": { rates: { "1k": 0.12, "2k": 0.12 }, fallback: 0.12, unit: "张" },
   "gpt-image-2.5-sunburst": { rates: { "1k": 0.12, "2k": 0.12, "4k": 0.12 }, fallback: 0.12, unit: "张" },
+  "gpt-image-2.6": { rates: { "1k": 0.12, "2k": 0.12, "4k": 0.12 }, fallback: 0.12, unit: "张" },
+  "gpt-image-2.6-flare": { rates: { "1k": 0.12, "2k": 0.12, "4k": 0.12 }, fallback: 0.12, unit: "张" },
+  "gpt-image-2.6-sunburst": { rates: { "1k": 0.12, "2k": 0.12, "4k": 0.12 }, fallback: 0.12, unit: "张" },
   // ── 视频：按次（与时长无关）──
   // ── 视频：按秒 ──
   // 分组页写 720p，上游 allowed values 只有 768p，两者都给同一价。

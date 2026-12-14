@@ -8,8 +8,8 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-assert(c2a.models.length === 22, `c2a 模型数 ${c2a.models.length}`);
-assert(c2aYzh.models.length === 28, `c2aYzh 模型数 ${c2aYzh.models.length}`);
+assert(c2a.models.length === 25, `c2a 模型数 ${c2a.models.length}`);
+assert(c2aYzh.models.length === 31, `c2aYzh 模型数 ${c2aYzh.models.length}`);
 
 const image = await c2a.getPrice!({ type: "image", model: "grok-imagine-image-2.0", prompt: "a", size: "1K", n: 2 });
 assert(image?.price === "¥0.16", `图片报价 ${image?.price}`);
@@ -20,7 +20,7 @@ assert(perCall?.price === "¥3.17", `yzh 按次报价 ${perCall?.price}`);
 assert(await c2a.getPrice!({ type: "video", model: "no-such", prompt: "a", resolution: "720p", duration: 5 }) === null, "未知模型应不报价");
 
 const root = resolve(import.meta.dirname, "../../../packages/providers/src/media");
-for (const [name, count] of [["c2a.ts", 22], ["c2aYzh.ts", 28]] as const) {
+for (const [name, count] of [["c2a.ts", 25], ["c2aYzh.ts", 31]] as const) {
   const source = await readFile(resolve(root, name), "utf8");
   const meta = validateMediaProviderSource(source);
   assert(meta.id === name.slice(0, -3) && meta.supportsPrice && meta.rules.length === 3 && meta.models.length === count, `${name} 元数据 ${meta.models.length}`);
